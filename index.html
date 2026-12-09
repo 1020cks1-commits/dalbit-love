@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>달빛연애정원 | MBTI × 애착유형 × 사주 커플 심리 리포트</title>
+  <meta name="description" content="MBTI, 애착유형, KASI 만세력 사주 3중 교차 분석! 우리 커플이 반복해서 싸우는 이유와 카톡 화해 대본까지." />
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.portone.io/v2/browser-sdk.js"></script>
+  <style>
+    :root { --bg:#070514; --glass:linear-gradient(145deg,rgba(18,12,38,.78),rgba(12,8,28,.64)); --border:rgba(216,180,254,.24); --gold:#fde68a; --pink:#f9a8d4; --purple:#c084fc; --text:#f8fafc; --muted:rgba(226,232,240,.74); }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:"Pretendard",sans-serif; background:linear-gradient(rgba(7,5,20,.38),rgba(7,5,20,.65)),url("/images/bg.png") center/cover no-repeat fixed,var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; line-height:1.6; word-break:keep-all; }
+    .serif { font-family:"Noto Serif KR",serif; }
+    #starCanvas { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:1; }
+    .shell { position:relative; z-index:2; max-width:860px; margin:0 auto; padding:18px 14px 60px; }
+    .glass { background:var(--glass); backdrop-filter:blur(22px) saturate(150%); -webkit-backdrop-filter:blur(22px) saturate(150%); border:1px solid var(--border); border-radius:26px; box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 22px 48px rgba(0,0,0,.6); }
+    .nav { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:12px 18px; border-radius:999px; margin-bottom:20px; }
+    .brand { display:flex; align-items:center; gap:10px; cursor:pointer; }
+    .brand-icon { width:38px; height:38px; border-radius:50%; display:grid; place-items:center; background:linear-gradient(135deg,rgba(192,132,252,.35),rgba(244,114,182,.25)); border:1px solid rgba(253,230,138,.45); font-size:1.1rem; }
+    .auth-row { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+    .btn { padding:8px 13px; border-radius:999px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.08); color:#fff; font-family:inherit; font-size:.8rem; font-weight:600; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:5px; }
+    .btn-kakao { background:#FEE500; color:#191919; border:none; font-weight:700; }
+    .btn-gold { background:linear-gradient(135deg,#fde68a,#f59e0b); color:#1e1b4b; border:1px solid #fef3c7; font-weight:800; box-shadow:0 6px 20px rgba(245,158,11,.32); }
+    .btn-love { background:linear-gradient(135deg,rgba(192,132,252,.38),rgba(244,114,182,.38)); border:1px solid rgba(253,230,138,.55); color:#fef3c7; font-weight:700; }
+    .hidden { display:none !important; }
+    .wizard-card { max-width:580px; margin:0 auto; overflow:hidden; animation:fadeSlide .38s ease; }
+    @keyframes fadeSlide { from{opacity:0;transform:translateY(14px);} to{opacity:1;transform:none;} }
+    .hero-banner { position:relative; width:100%; aspect-ratio:4/4.6; max-height:460px; overflow:hidden; }
+    .hero-banner img { width:100%; height:100%; object-fit:cover; display:block; }
+    .hero-grad { position:absolute; inset:0; background:linear-gradient(to top,rgba(10,6,24,.97) 6%,rgba(10,6,24,.45) 45%,transparent 100%); display:flex; flex-direction:column; justify-content:flex-end; padding:26px 22px; text-align:center; }
+    .progress-wrap { padding:18px 22px 0; }
+    .progress-top { display:flex; justify-content:space-between; align-items:center; font-size:.78rem; color:var(--gold); margin-bottom:8px; }
+    .progress-bar { height:6px; border-radius:999px; background:rgba(255,255,255,.12); overflow:hidden; }
+    .progress-fill { height:100%; background:linear-gradient(90deg,#c084fc,#f472b6,#fde68a); transition:width .35s ease; }
+    .slide-body { padding:24px 22px 28px; }
+    .slide-title { font-size:1.35rem; line-height:1.4; margin-bottom:8px; color:#fef3c7; }
+    .slide-sub { font-size:.86rem; color:var(--muted); margin-bottom:18px; }
+    .choice-list { display:flex; flex-direction:column; gap:10px; }
+    .choice-btn { text-align:left; padding:14px 16px; border-radius:16px; border:1px solid rgba(216,180,254,.22); background:rgba(15,10,35,.65); color:#fff; font-family:inherit; font-size:.9rem; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:10px; transition:.18s; }
+    .choice-btn:hover, .choice-btn.active { border-color:var(--gold); background:linear-gradient(135deg,rgba(168,85,247,.28),rgba(244,114,182,.2)); transform:translateY(-1px); }
+    .mbti-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:6px; }
+    .mbti-pill { padding:8px 4px; border-radius:10px; border:1px solid rgba(255,255,255,.16); background:rgba(15,10,35,.6); color:var(--muted); font-size:.8rem; font-weight:700; cursor:pointer; text-align:center; }
+    .mbti-pill.active { background:linear-gradient(135deg,#a855f7,#ec4899); border-color:var(--gold); color:#fff; }
+    .inp { width:100%; padding:11px 13px; border-radius:12px; border:1px solid rgba(255,255,255,.18); background:rgba(10,7,26,.72); color:#fff; font-family:inherit; font-size:.9rem; outline:none; }
+    .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .three { display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:8px; }
+    .nav-btns { display:flex; justify-content:space-between; gap:10px; margin-top:20px; }
+    .pill-row { display:flex; gap:6px; flex-wrap:wrap; }
+    .mini-tab { padding:6px 12px; border-radius:999px; border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06); color:var(--muted); font-size:.78rem; cursor:pointer; }
+    .mini-tab.active { background:rgba(192,132,252,.35); border-color:var(--gold); color:#fff; }
+    .res-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:14px 0; }
+    .res-tab { padding:11px 6px; border-radius:14px; border:1px solid rgba(255,255,255,.16); background:rgba(15,10,35,.65); color:var(--muted); font-size:.82rem; font-weight:700; cursor:pointer; }
+    .res-tab.active { background:linear-gradient(135deg,rgba(168,85,247,.42),rgba(244,114,182,.35)); border-color:var(--gold); color:#fff; }
+    .bubble-box { padding:14px; border-radius:16px; background:rgba(10,7,26,.62); border:1px solid rgba(216,180,254,.18); margin-bottom:10px; }
+    .kakao-msg { background:#FEE500; color:#191919; padding:11px 14px; border-radius:14px 14px 4px 14px; font-size:.88rem; font-weight:600; margin-top:6px; line-height:1.5; }
+    .bad-word { background:rgba(244,63,94,.14); border:1px solid rgba(251,113,133,.38); padding:12px; border-radius:14px; margin-bottom:8px; }
+    .el-bar { display:grid; grid-template-columns:46px 1fr 38px; align-items:center; gap:8px; margin:6px 0; font-size:.82rem; }
+    .el-track { height:8px; border-radius:999px; background:rgba(255,255,255,.1); overflow:hidden; }
+    .el-fill { height:100%; border-radius:999px; background:linear-gradient(90deg,#c084fc,#fde68a); }
+    .charge-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:14px 0; }
+    .charge-card { padding:18px 12px; border-radius:18px; border:1px solid rgba(255,255,255,.2); background:rgba(12,8,30,.72); color:#fff; text-align:center; cursor:pointer; display:flex; flex-direction:column; gap:6px; }
+    .charge-card.pop { border-color:var(--gold); background:linear-gradient(145deg,rgba(192,132,252,.22),rgba(12,8,30,.75)); }
+    .footer { margin-top:34px; text-align:center; font-size:.76rem; color:rgba(255,255,255,.72); line-height:1.7; }
+    @media (max-width:600px){ .two,.charge-grid,.res-tabs{grid-template-columns:1fr;} .mbti-grid{grid-template-columns:repeat(4,1fr);} }
+  </style>
+</head>
+<body>
+  <canvas id="starCanvas"></canvas>
+  <div class="shell">
+    <header class="nav glass">
+      <div class="brand" id="homeBrandBtn">
+        <div class="brand-icon">🌙</div>
+        <div>
+          <div style="font-weight:800;font-size:1rem;">달빛연애정원</div>
+          <div style="font-size:.72rem;color:var(--muted);">MBTI × 애착유형 × KASI 사주</div>
+        </div>
+      </div>
+      <div id="authArea" class="auth-row"></div>
+    </header>
+
+    <main id="wizardSection">
+      <!-- Slide 0: Hero -->
+      <section id="slide0" class="glass wizard-card">
+        <div class="hero-banner">
+          <img src="/images/hero.png" alt="달빛연애정원" />
+          <div class="hero-grad">
+            <span style="font-size:.76rem;color:var(--gold);letter-spacing:.12em;margin-bottom:6px;">3중 교차 연애 심리 리포트</span>
+            <h1 class="serif" style="font-size:1.55rem;line-height:1.35;margin-bottom:8px;">우리는 왜 같은 문제로<br/>반복해서 싸울까?</h1>
+            <p style="font-size:.84rem;color:var(--muted);margin-bottom:16px;">MBTI · 애착유형 5문항 · 사주 오행으로 푸는 우리만의 연애 사용설명서</p>
+            <button type="button" id="startBtn" class="btn btn-gold" style="width:100%;justify-content:center;padding:14px;font-size:1rem;">🌙 우리 연애 분석 시작하기 →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 1: 무엇이 궁금한지 -->
+      <section id="slide1" class="glass wizard-card hidden">
+        <div class="progress-wrap">
+          <div class="progress-top"><span>STEP 1 / 4 · 궁금한 주제</span><span>25%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:25%;"></div></div>
+        </div>
+        <div class="slide-body">
+          <h2 class="serif slide-title">지금 두 사람 사이에서<br/>가장 궁금한 건 무엇인가요?</h2>
+          <p class="slide-sub">선택하시면 바로 다음 질문으로 넘어갑니다</p>
+          <div class="choice-list" id="topicChoices">
+            <button type="button" class="choice-btn" data-topic="우리가 맨날 똑같은 이유로 싸우는 진짜 이유"><span>💔 우리가 맨날 똑같은 이유로 싸우는 진짜 이유</span><span>›</span></button>
+            <button type="button" class="choice-btn" data-topic="상대가 침묵하거나 차가울 때 진짜 속마음 번역"><span>🤐 상대가 침묵·회피할 때 진짜 속마음</span><span>›</span></button>
+            <button type="button" class="choice-btn" data-topic="싸웠을 때 10초 만에 푸는 실제 카톡 화해 대본"><span>💬 싸웠을 때 10초 만에 푸는 카톡 화해 대본</span><span>›</span></button>
+            <button type="button" class="choice-btn" data-topic="장기 연애·결혼까지 잘 맞을지 현실 궁합"><span>💍 장기 연애·결혼까지 현실 궁합 & 미래</span><span>›</span></button>
+          </div>
+          <div style="margin-top:14px;">
+            <input type="text" id="customQInput" class="inp" placeholder="직접 물어보고 싶은 고민이 있다면 적어주세요 (선택)" maxlength="120" />
+          </div>
+          <div class="nav-btns">
+            <button type="button" class="btn" onclick="goSlide(0)">← 처음으로</button>
+            <button type="button" class="btn btn-love" onclick="goSlide(2)">다음 단계 →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 2: 이름 + MBTI -->
+      <section id="slide2" class="glass wizard-card hidden">
+        <div class="progress-wrap">
+          <div class="progress-top"><span>STEP 2 / 4 · 우리 둘의 MBTI</span><span>50%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:50%;"></div></div>
+        </div>
+        <div class="slide-body">
+          <h2 class="serif slide-title">두 사람의 이름과 MBTI를 골라주세요</h2>
+          <p class="slide-sub">모른다면 '잘 모름'을 누르셔도 정확히 분석해 드려요</p>
+          <div class="two" style="margin-bottom:12px;">
+            <div><label style="font-size:.78rem;color:var(--gold);">나 (본인) 이름</label><input id="nameA" class="inp" placeholder="예: 서연" maxlength="15" /></div>
+            <div><label style="font-size:.78rem;color:var(--pink);">상대방 이름</label><input id="nameB" class="inp" placeholder="예: 도현" maxlength="15" /></div>
+          </div>
+          <div class="two" style="margin-bottom:14px;">
+            <div class="pill-row"><button type="button" class="mini-tab active" data-ga="female" onclick="setG('A','female',this)">나: 여성</button><button type="button" class="mini-tab" data-ga="male" onclick="setG('A','male',this)">나: 남성</button></div>
+            <div class="pill-row"><button type="button" class="mini-tab" data-gb="female" onclick="setG('B','female',this)">상대: 여성</button><button type="button" class="mini-tab active" data-gb="male" onclick="setG('B','male',this)">상대: 남성</button></div>
+          </div>
+          <label style="font-size:.82rem;color:var(--gold);">내 MBTI 선택: <strong id="mbtiALabel">ISFP</strong></label>
+          <div id="mbtiGridA" class="mbti-grid" style="margin-bottom:14px;"></div>
+          <label style="font-size:.82rem;color:var(--pink);">상대방 MBTI 선택: <strong id="mbtiBLabel">ENTP</strong></label>
+          <div id="mbtiGridB" class="mbti-grid"></div>
+          <div class="nav-btns">
+            <button type="button" class="btn" onclick="goSlide(1)">← 이전</button>
+            <button type="button" class="btn btn-love" onclick="goSlide(3)">애착유형 5문항 시작 →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 3: 애착유형 5문항 -->
+      <section id="slide3" class="glass wizard-card hidden">
+        <div class="progress-wrap">
+          <div class="progress-top"><span>STEP 3 / 4 · 애착유형 정밀 진단</span><span id="quizProgText">1 / 5</span></div>
+          <div class="progress-bar"><div id="quizProgBar" class="progress-fill" style="width:65%;"></div></div>
+        </div>
+        <div class="slide-body" id="quizContainer"></div>
+      </section>
+
+      <!-- Slide 4: 생년월일시 (KASI 만세력) -->
+      <section id="slide4" class="glass wizard-card hidden">
+        <div class="progress-wrap">
+          <div class="progress-top"><span>STEP 4 / 4 · 사주 기질 교차</span><span>100%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:100%;"></div></div>
+        </div>
+        <div class="slide-body">
+          <h2 class="serif slide-title">마지막! 타고난 사주 기질을 더할게요</h2>
+          <p class="slide-sub">KASI 정밀 만세력으로 두 사람의 오행과 합충까지 교차합니다</p>
+          <div class="bubble-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="color:var(--gold);font-size:.9rem;">🌙 나 (본인) 생년월일시</strong>
+              <div class="pill-row">
+                <button type="button" class="mini-tab active" onclick="setCal('A',false,this)">양력</button>
+                <button type="button" class="mini-tab" onclick="setCal('A',true,this)">음력</button>
+              </div>
+            </div>
+            <div class="three" style="margin-bottom:8px;">
+              <input type="number" id="yA" class="inp" value="1995" placeholder="년" />
+              <input type="number" id="mA" class="inp" value="8" placeholder="월" />
+              <input type="number" id="dA" class="inp" value="15" placeholder="일" />
+            </div>
+            <div class="two" style="align-items:center;">
+              <input type="number" id="hA" class="inp" value="14" min="0" max="23" placeholder="태어난 시(0~23)" />
+              <label style="font-size:.82rem;"><input type="checkbox" id="unkA" /> 시간 모름</label>
+            </div>
+          </div>
+          <div class="bubble-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="color:var(--pink);font-size:.9rem;">💗 상대방 생년월일시</strong>
+              <div class="pill-row">
+                <button type="button" class="mini-tab active" onclick="setCal('B',false,this)">양력</button>
+                <button type="button" class="mini-tab" onclick="setCal('B',true,this)">음력</button>
+              </div>
+            </div>
+            <div class="three" style="margin-bottom:8px;">
+              <input type="number" id="yB" class="inp" value="1994" placeholder="년" />
+              <input type="number" id="mB" class="inp" value="5" placeholder="월" />
+              <input type="number" id="dB" class="inp" value="20" placeholder="일" />
+            </div>
+            <div class="two" style="align-items:center;">
+              <input type="number" id="hB" class="inp" value="12" min="0" max="23" placeholder="태어난 시(0~23)" />
+              <label style="font-size:.82rem;"><input type="checkbox" id="unkB" checked /> 시간 모름</label>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px;">
+            <button type="button" class="btn" style="justify-content:center;padding:13px;" onclick="runLove('lite')">✨ 무료 30초 케미 맛보기 (0원) →</button>
+            <button type="button" class="btn btn-gold" style="justify-content:center;padding:15px;font-size:.96rem;" onclick="runLove('full')">🌙 3중 교차 정밀 연애 설명서 열기 (1,900원 · 1이용권)</button>
+          </div>
+          <div class="nav-btns"><button type="button" class="btn" onclick="goSlide(3)">← 질문 다시하기</button></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Loading -->
+    <section id="loadingSection" class="glass wizard-card hidden" style="padding:46px 24px;text-align:center;">
+      <div style="font-size:2.6rem;margin-bottom:12px;">🌙✨💗</div>
+      <h2 class="serif" style="color:var(--gold);margin-bottom:8px;">3가지 데이터를 교차 분석 중입니다</h2>
+      <p id="loadStep" style="font-size:.9rem;color:var(--muted);">MBTI × 애착유형 × KASI 만세력 결합 중...</p>
+      <p id="loadSec" style="font-size:.8rem;color:var(--pink);margin-top:8px;">경과 시간: 0초</p>
+    </section>
+
+    <!-- Lite Result -->
+    <section id="liteSection" class="glass wizard-card hidden" style="padding:26px 22px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <button type="button" class="btn" onclick="showHome()">← 처음으로</button>
+        <span style="font-size:.78rem;color:var(--gold);">✨ 무료 30초 케미 맛보기</span>
+      </div>
+      <div style="text-align:center;margin-bottom:16px;">
+        <div id="liteCouplePill" style="font-size:.82rem;color:var(--pink);margin-bottom:6px;"></div>
+        <h2 id="liteTitle" class="serif" style="font-size:1.35rem;color:var(--gold);"></h2>
+        <div style="font-size:2.2rem;font-weight:800;color:#fef3c7;margin:10px 0;"><span id="liteScore">89</span><span style="font-size:1rem;">점</span></div>
+      </div>
+      <div class="bubble-box"><strong style="color:var(--gold);">💡 핵심 한 줄 진단</strong><p id="liteHook" style="margin-top:6px;font-size:.92rem;"></p></div>
+      <div class="bubble-box"><strong style="color:var(--pink);">⚡ 우리가 부딪히는 핵심 원인</strong><p id="liteConflict" style="margin-top:6px;font-size:.92rem;"></p></div>
+      <div class="bubble-box"><strong style="color:#a7f3d0;">🌿 오늘 당장 써먹는 팁</strong><p id="liteTip" style="margin-top:6px;font-size:.92rem;"></p></div>
+      <button type="button" class="btn btn-gold" style="width:100%;justify-content:center;padding:14px;margin-top:8px;" onclick="runLove('full')">🔓 속마음 번역 + 카톡 화해 대본 전체 열기 (1이용권)</button>
+    </section>
+
+    <!-- Full Result -->
+    <section id="resultSection" class="glass wizard-card hidden" style="padding:24px 20px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+        <button type="button" class="btn" onclick="showHome()">← 처음으로</button>
+        <span id="fullMetaTag" style="font-size:.78rem;color:var(--gold);"></span>
+      </div>
+      <div style="text-align:center;margin-bottom:14px;">
+        <div id="fullCoupleLine" style="font-size:.88rem;color:var(--pink);font-weight:700;"></div>
+        <h2 id="fullTitle" class="serif" style="font-size:1.4rem;color:#fef3c7;margin:6px 0;"></h2>
+        <div style="display:inline-block;padding:6px 18px;border-radius:999px;background:rgba(253,230,138,.16);border:1px solid var(--gold);color:var(--gold);font-weight:800;">💗 케미 지수 <span id="fullScore">92</span>점</div>
+        <div id="fullKeywords" class="pill-row" style="justify-content:center;margin-top:10px;"></div>
+      </div>
+      <button type="button" id="pdfBtn" class="btn btn-gold" style="width:100%;justify-content:center;padding:13px;margin-bottom:8px;">📄 PDF 커플 설명서 소장하기 (이용권 1매)</button>
+      <div class="two" style="margin-bottom:12px;">
+        <button type="button" id="cardBtn" class="btn" style="justify-content:center;">📸 커플 카드 저장</button>
+        <button type="button" id="copyBtn" class="btn" style="justify-content:center;">📋 전체 복사</button>
+      </div>
+      <div class="bubble-box"><p id="fullSummary" style="font-size:.9rem;line-height:1.7;white-space:pre-line;"></p></div>
+
+      <div class="res-tabs">
+        <button type="button" class="res-tab active" onclick="setResTab('t1',this)">🏆 싸움·속마음</button>
+        <button type="button" class="res-tab" onclick="setResTab('t2',this)">💬 카톡대본·금기어</button>
+        <button type="button" class="res-tab" onclick="setResTab('t3',this)">🧠 심리·사주해부</button>
+      </div>
+      <div id="resTabBody"></div>
+
+      <div class="bubble-box" style="margin-top:16px;">
+        <strong style="color:var(--gold);">💬 달빛 선생님께 우리 커플 추가 질문</strong>
+        <div id="followupBadge" style="font-size:.78rem;color:var(--pink);margin:4px 0 10px;"></div>
+        <div id="chatLog" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;"></div>
+        <div style="display:flex;gap:8px;">
+          <input id="fqInput" class="inp" placeholder="예: 지금 먼저 연락해도 될까요?" maxlength="120" />
+          <button type="button" id="fqSendBtn" class="btn btn-love" style="white-space:nowrap;">물어보기</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Charge -->
+    <section id="chargeSection" class="glass wizard-card hidden" style="padding:24px 20px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <button type="button" class="btn" onclick="showHome()">← 돌아가기</button>
+        <span id="curCredTag" style="font-size:.82rem;color:var(--gold);font-weight:700;"></span>
+      </div>
+      <h2 class="serif" style="color:#fef3c7;margin-bottom:6px;">💎 달빛연애정원 이용권 구매</h2>
+      <p style="font-size:.84rem;color:var(--muted);">MBTI × 애착유형 × 사주 3중 교차 정밀 커플 리포트를 열람할 수 있습니다.</p>
+      <div class="charge-grid">
+        <button type="button" class="charge-card" data-amt="1" data-price="1900"><span style="font-size:.75rem;color:var(--gold);">기본 분석</span><strong>1이용권</strong><strong style="font-size:1.3rem;color:var(--gold);">1,900원</strong></button>
+        <button type="button" class="charge-card pop" data-amt="3" data-price="4900"><span style="font-size:.75rem;color:var(--pink);">🔥 인기 · 할인</span><strong>3이용권</strong><strong style="font-size:1.3rem;color:var(--gold);">4,900원</strong></button>
+        <button type="button" class="charge-card" data-amt="5" data-price="7900"><span style="font-size:.75rem;color:#a7f3d0;">💑 커플 풀패키지</span><strong>5이용권</strong><strong style="font-size:1.3rem;color:var(--gold);">7,900원</strong></button>
+      </div>
+      <div class="bubble-box" style="font-size:.78rem;color:var(--muted);line-height:1.6;">
+        <p>• 유효기간: 결제일로부터 1년 / 미사용 시 7일 이내 전액 환불 (열람·생성 개시 시 청약철회 제한)</p>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:10px;color:#fff;font-weight:600;cursor:pointer;">
+          <input type="checkbox" id="agreeChk" /><span>위 이용권 유효기간 및 환불 규정에 동의합니다.</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- History -->
+    <section id="historySection" class="glass wizard-card hidden" style="padding:24px 20px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <button type="button" class="btn" onclick="showHome()">← 돌아가기</button>
+        <span style="color:var(--gold);font-weight:700;">📜 커플 리포트 보관함</span>
+      </div>
+      <div id="historyList" class="choice-list"></div>
+    </section>
+
+    <!-- Admin -->
+    <section id="adminSection" class="glass wizard-card hidden" style="padding:24px 20px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <button type="button" class="btn" onclick="showHome()">← 돌아가기</button>
+        <button type="button" class="btn btn-love" onclick="loadAdmin()">🔄 새로고침</button>
+      </div>
+      <div id="admKpis" class="two" style="margin-bottom:14px;"></div>
+      <div id="admUsers" class="choice-list"></div>
+    </section>
+
+    <!-- Reviews on Home -->
+    <section id="reviewsCard" class="glass wizard-card" style="margin-top:18px;padding:22px 20px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+        <div>
+          <h3 style="font-size:1rem;color:#fef3c7;">💬 실제 커플 이용자 후기</h3>
+          <div id="revSummary" style="font-size:.78rem;color:var(--muted);"></div>
+        </div>
+        <button type="button" class="btn" onclick="el('revForm').classList.toggle('hidden')">✍️ 후기 남기기</button>
+      </div>
+      <form id="revForm" class="bubble-box hidden">
+        <div class="two" style="margin-bottom:8px;">
+          <select id="revRate" class="inp"><option value="5">★★★★★ (5점)</option><option value="4">★★★★☆ (4점)</option><option value="3">★★★☆☆ (3점)</option></select>
+          <select id="revProd" class="inp"><option>커플 3중 분석</option><option>속마음·카톡대본</option></select>
+        </div>
+        <textarea id="revTxt" class="inp" rows="2" maxlength="200" placeholder="커플 리포트를 보신 솔직한 후기를 남겨주세요 (5자 이상)"></textarea>
+        <button type="submit" class="btn btn-love" style="margin-top:8px;width:100%;justify-content:center;">후기 등록하기</button>
+      </form>
+      <div id="revList" class="choice-list" style="max-height:280px;overflow-y:auto;"></div>
+    </section>
+
+    <footer class="footer">
+      <p>달빛연애정원은 MBTI·애착유형·KASI 만세력을 결합한 자기성찰·엔터테인먼트 콘텐츠입니다.</p>
+      <p style="margin:8px 0;">
+        <a href="/terms" target="_blank" class="btn">이용약관</a>
+        <a href="/privacy" target="_blank" class="btn">개인정보처리방침</a>
+        <button type="button" id="admBtn" class="btn" style="opacity:.6;">⚙️ 관리자</button>
+      </p>
+      <p>상호명: 꽃길과비단길 | 대표자: 최우현 | 사업자등록번호: 216-05-72098<br/>서울특별시 중랑구 망우로74길 58, 2동 지층205호(망우동, 현대빌라) | 010-4964-1660 (1020cks@naver.com)</p>
+    </footer>
+  </div>
+
+  <script>
+    const el = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    async function safeJson(r) { const t = await r.text(); try { return JSON.parse(t); } catch { throw new Error("서버 응답 지연"); } }
+
+    const st = {
+      user: null, topic: "우리가 맨날 똑같은 이유로 싸우는 진짜 이유",
+      A: { gender:"female", mbti:"ISFP", lunar:false },
+      B: { gender:"male", mbti:"ENTP", lunar:false },
+      quiz: [], partnerAttach: "잘 모름", lastResult: null, resTab: "t1", admPin: ""
+    };
+
+    // 별빛 파티클
+    (function(){
+      const c = el("starCanvas"), ctx = c.getContext("2d"); let w, h;
+      const rs = () => { w = c.width = innerWidth; h = c.height = innerHeight; }; rs(); addEventListener("resize", rs);
+      const pts = Array.from({length:30}, (_,i)=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*2.5+1,vy:Math.random()*.45+.2,a:Math.random()*.5+.25,pink:i%3===0}));
+      (function loop(){
+        ctx.clearRect(0,0,w,h);
+        for(const p of pts){ p.y+=p.vy; if(p.y>h) p.y=-5; ctx.globalAlpha=p.a; ctx.fillStyle=p.pink?"#f9a8d4":"#fde68a"; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill(); }
+        requestAnimationFrame(loop);
+      })();
+    })();
+
+    fetch("/api/visit", { method:"POST" }).catch(()=>{});
+    async function loadMe() { try { const d = await (await fetch("/api/me")).json(); st.user = d.user; renderAuth(); } catch {} }
+    loadMe();
+
+    function renderAuth() {
+      if (!st.user) {
+        el("authArea").innerHTML = `<a href="/auth/kakao" class="btn btn-kakao">💬 카카오 3초 시작</a><button type="button" id="tLogBtn" class="btn">🔑 심사용</button>`;
+        el("tLogBtn").onclick = async () => {
+          const id = prompt("테스트 아이디:"), pw = prompt("비밀번호:");
+          if (!id || !pw) return;
+          const r = await safeJson(await fetch("/auth/test-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,pw})}));
+          if (r.error) return alert(r.error);
+          await loadMe(); alert("로그인 완료!");
+        };
+        return;
+      }
+      el("authArea").innerHTML = `<span class="btn" style="cursor:default;">🌙 ${esc(st.user.nickname)} · <strong style="color:var(--gold);">${st.user.credits}회</strong></span><button type="button" class="btn btn-love" onclick="openCharge()">💎 이용권</button><button type="button" class="btn" onclick="openHistory()">📜 보관함</button><button type="button" id="outBtn" class="btn">로그아웃</button>`;
+      el("outBtn").onclick = async () => { await fetch("/auth/logout",{method:"POST"}); st.user=null; renderAuth(); showHome(); };
+    }
+
+    function hideAll() { ["wizardSection","loadingSection","liteSection","resultSection","chargeSection","historySection","adminSection"].forEach(id=>el(id).classList.add("hidden")); }
+    function showHome() { hideAll(); el("wizardSection").classList.remove("hidden"); el("reviewsCard").classList.remove("hidden"); goSlide(0); }
+    el("homeBrandBtn").onclick = showHome;
+    function goSlide(n) { [0,1,2,3,4].forEach(i => el("slide"+i).classList.toggle("hidden", i!==n)); el("reviewsCard").classList.toggle("hidden", n!==0); if(n===3) renderQuiz(0); scrollTo({top:0,behavior:"smooth"}); }
+    el("startBtn").onclick = () => goSlide(1);
+
+    document.querySelectorAll("#topicChoices .choice-btn").forEach(b => b.onclick = () => {
+      st.topic = b.dataset.topic;
+      document.querySelectorAll("#topicChoices .choice-btn").forEach(x=>x.classList.remove("active"));
+      b.classList.add("active");
+      setTimeout(() => goSlide(2), 180);
+    });
+
+    const MBTIS = ["ISTJ","ISFJ","INFJ","INTJ","ISTP","ISFP","INFP","INTP","ESTP","ESFP","ENFP","ENTP","ESTJ","ESFJ","ENFJ","ENTJ"];
+    function buildMbti(target) {
+      el("mbtiGrid"+target).innerHTML = [...MBTIS,"잘 모름"].map(m => `<button type="button" class="mbti-pill ${st[target].mbti===m?"active":""}" onclick="pickMbti('${target}','${m}')">${m}</button>`).join("");
+    }
+    window.pickMbti = (t, m) => { st[t].mbti = m; el("mbti"+t+"Label").textContent = m; buildMbti(t); };
+    buildMbti("A"); buildMbti("B");
+    window.setG = (t, g, btn) => { st[t].gender = g; btn.parentElement.querySelectorAll(".mini-tab").forEach(x=>x.classList.remove("active")); btn.classList.add("active"); };
+    window.setCal = (t, l, btn) => { st[t].lunar = l; btn.parentElement.querySelectorAll(".mini-tab").forEach(x=>x.classList.remove("active")); btn.classList.add("active"); };
+
+    const QUIZ = [
+      { q:"Q1. 연락이 3시간 안 될 때 나는?", opts:[["계속 기다리며 불안해진다","anxious"],["왜 연락 없지? 이유가 궁금하다","anxious"],["바빠서 그럴 수 있지 하고 넘긴다","secure"],["나도 내 할 일 하며 신경 안 쓴다","avoidant"]] },
+      { q:"Q2. 다툴 때 나는 주로?", opts:[["지금 당장 풀어야 직성이 풀린다","anxious"],["혼자 생각할 시간을 갖고 싶다","avoidant"],["차분히 대화로 해결하려 한다","secure"]] },
+      { q:"Q3. 서로 거리감이 느껴질 때 나는?", opts:[["불안해서 더 확인하고 매달린다","anxious"],["더 자유롭게 두고 한 발 물러난다","avoidant"],["솔직하게 이유를 물어보고 맞춘다","secure"]] },
+      { q:"Q4. 사랑이 식었다고 느낄 때 나는?", opts:[["왜 식었는지 이유부터 확인한다","anxious"],["혼자 정리하고 서서히 마음을 접는다","avoidant"],["대화로 온도를 다시 회복하려 한다","secure"]] },
+      { q:"Q5. 상대가 차갑게 굴 때 나는?", opts:[["더 서운하고 울컥해서 따진다","anxious"],["나도 신경 끄고 똑같이 돌아선다","avoidant"],["잠시 시간을 두고 차분히 본다","secure"]] },
+    ];
+    function renderQuiz(idx) {
+      if (idx >= QUIZ.length) {
+        el("quizProgText").textContent = "5 / 5 완료"; el("quizProgBar").style.width = "85%";
+        el("quizContainer").innerHTML = `<h2 class="serif slide-title">상대방은 다툴 때 어떤 편인가요?</h2><p class="slide-sub">가장 가까운 성향 1개만 고르면 사주 입력으로 넘어갑니다</p><div class="choice-list">${["불안형 (연락·확인을 자주 원함)","회피형 (혼자만의 시간·잠수가 잦음)","안정형 (차분히 대화로 푸는 편)","잘 모름 (AI가 사주와 함께 추정)"].map(x=>`<button type="button" class="choice-btn" onclick="st.partnerAttach='${x}';goSlide(4);"><span>${x}</span><span>›</span></button>`).join("")}</div><div class="nav-btns"><button type="button" class="btn" onclick="renderQuiz(4)">← 이전 질문</button></div>`;
+        return;
+      }
+      const item = QUIZ[idx];
+      el("quizProgText").textContent = `${idx+1} / 5`; el("quizProgBar").style.width = `${55 + idx*6}%`;
+      el("quizContainer").innerHTML = `<h2 class="serif slide-title">${item.q}</h2><p class="slide-sub">가장 나다운 반응을 터치하면 바로 넘어갑니다</p><div class="choice-list">${item.opts.map(([txt,val])=>`<button type="button" class="choice-btn" onclick="st.quiz[${idx}]='${val}';renderQuiz(${idx+1});"><span>${txt}</span><span>›</span></button>`).join("")}</div><div class="nav-btns"><button type="button" class="btn" onclick="${idx===0?'goSlide(2)':`renderQuiz(${idx-1})`}">← 이전</button></div>`;
+    }
+
+    let lTimer=null, sTimer=null;
+    window.runLove = async (mode) => {
+      if (mode==="full" && !st.user) { if(confirm("로그인 후 이용 가능합니다. 카카오 로그인할까요?")) location.href="/auth/kakao"; return; }
+      if (mode==="full" && Number(st.user.credits||0)<=0) { if(confirm("이용권이 부족합니다. 이용권 구매로 이동할까요?")) openCharge(); return; }
+      if (mode==="full" && !confirm(`정밀 커플 리포트 열람 시 이용권 1매가 사용됩니다. (보유: ${st.user.credits}회)`)) return;
+
+      hideAll(); el("reviewsCard").classList.add("hidden"); el("loadingSection").classList.remove("hidden");
+      let sec = 0; el("loadSec").textContent = "경과 시간: 0초";
+      sTimer = setInterval(()=>{ sec++; el("loadSec").textContent = `경과 시간: ${sec}초`; }, 1000);
+      try {
+        const body = {
+          mode, focusTopic: st.topic, customQuestion: el("customQInput").value.trim(), quizA: st.quiz, partnerAttach: st.partnerAttach,
+          personA: { name:el("nameA").value.trim()||"나", gender:st.A.gender, mbti:st.A.mbti, isLunar:st.A.lunar, year:el("yA").value, month:el("mA").value, day:el("dA").value, hour:el("hA").value, unknownTime:el("unkA").checked },
+          personB: { name:el("nameB").value.trim()||"상대방", gender:st.B.gender, mbti:st.B.mbti, isLunar:st.B.lunar, year:el("yB").value, month:el("mB").value, day:el("dB").value, hour:el("hB").value, unknownTime:el("unkB").checked },
+        };
+        const start = await safeJson(await fetch("/api/love",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}));
+        if (!start.jobId) throw new Error(start.error||"요청 실패");
+        let data = null;
+        for (let i=0;i<90;i++){ await new Promise(r=>setTimeout(r,2000)); const s = await safeJson(await fetch(`/api/love/status/${start.jobId}`)); if(s.status==="done"){data=s.data;break;} if(s.status==="error") throw new Error(s.error); }
+        if (!data) throw new Error("시간 초과");
+        st.lastResult = data; hideAll();
+        if (data.mode==="lite") {
+          const r = data.reading;
+          el("liteCouplePill").textContent = `${data.meta.nameA}(${data.meta.mbtiA}·${data.meta.attachA}) ♥ ${data.meta.nameB}(${data.meta.mbtiB})`;
+          el("liteTitle").textContent = r.coupleTitle; el("liteScore").textContent = r.chemistryScore;
+          el("liteHook").textContent = r.oneLineHook; el("liteConflict").textContent = r.coreConflictPreview; el("liteTip").textContent = r.quickTip;
+          el("liteSection").classList.remove("hidden");
+        } else {
+          await loadMe(); renderFull(data); el("resultSection").classList.remove("hidden");
+        }
+      } catch(e) { alert(e.message); showHome(); } finally { clearInterval(sTimer); }
+    };
+
+    function renderFull(data) {
+      const { meta, reading } = data;
+      el("fullMetaTag").textContent = `📜 ${(meta.totalChars||0).toLocaleString()}자 리포트`;
+      el("fullCoupleLine").textContent = `${meta.nameA} (${meta.mbtiA} · ${meta.attachA}) ♥ ${meta.nameB} (${meta.mbtiB})`;
+      el("fullTitle").textContent = reading.coupleTitle;
+      el("fullScore").textContent = reading.chemistryScore || 90;
+      el("fullKeywords").innerHTML = (reading.keywords||[]).map(k=>`<span class="mini-tab">#${esc(k)}</span>`).join("");
+      el("fullSummary").textContent = reading.executiveSummary;
+      el("chatLog").innerHTML = "";
+      updateFqBadge();
+      setResTab("t1", document.querySelector(".res-tab"));
+    }
+
+    window.setResTab = (t, btn) => {
+      if (!st.lastResult) return;
+      document.querySelectorAll(".res-tab").forEach(x=>x.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      const { reading: r, meta, chartA, chartB } = st.lastResult;
+      if (t === "t1") {
+        el("resTabBody").innerHTML = `
+          <h4 style="color:var(--gold);margin-bottom:8px;">🏆 반복해서 싸우는 이유 TOP 3</h4>
+          ${(r.top3FightReasons||[]).map((f,i)=>`<div class="bubble-box"><strong style="color:var(--pink);">${i+1}. ${esc(f.title)}</strong><p style="font-size:.86rem;margin:6px 0;white-space:pre-line;">${esc(f.cause)}</p><p style="font-size:.84rem;color:#a7f3d0;">💡 해법: ${esc(f.solution)}</p></div>`).join("")}
+          <h4 style="color:var(--gold);margin:14px 0 8px;">💗 상대가 침묵·짜증 낼 때 진짜 속마음 번역</h4>
+          <div class="bubble-box"><strong style="color:var(--gold);">${esc(meta.nameA)} (${esc(meta.mbtiA)})</strong><div style="font-size:.82rem;color:var(--muted);margin-top:4px;">겉표현: "${esc(r.innerThoughts?.personA?.surface)}"</div><div class="kakao-msg" style="background:rgba(192,132,252,.25);color:#fff;border:1px solid var(--purple);">진짜 속마음: "${esc(r.innerThoughts?.personA?.realHeart)}"</div></div>
+          <div class="bubble-box"><strong style="color:var(--pink);">${esc(meta.nameB)} (${esc(meta.mbtiB)})</strong><div style="font-size:.82rem;color:var(--muted);margin-top:4px;">겉표현: "${esc(r.innerThoughts?.personB?.surface)}"</div><div class="kakao-msg">진짜 속마음: "${esc(r.innerThoughts?.personB?.realHeart)}"</div></div>`;
+      } else if (t === "t2") {
+        el("resTabBody").innerHTML = `
+          <h4 style="color:var(--gold);margin-bottom:8px;">💬 복사해서 바로 보내는 실제 카톡 화해 대본</h4>
+          ${(r.kakaoScripts||[]).map((k,i)=>`<div class="bubble-box"><div style="display:flex;justify-content:space-between;align-items:center;"><strong style="color:var(--pink);font-size:.86rem;">${esc(k.situation)}</strong><button type="button" class="btn" style="padding:4px 10px;font-size:.74rem;" onclick="navigator.clipboard.writeText(decodeURIComponent('${encodeURIComponent(k.message)}'));alert('카톡 대본 복사 완료!')">복사</button></div><div class="kakao-msg">${esc(k.message)}</div></div>`).join("")}
+          <h4 style="color:#fda4af;margin:14px 0 8px;">🚫 절대 쓰면 안 되는 금기어</h4>
+          ${(r.forbiddenWords||[]).map(w=>`<div class="bad-word"><strong style="color:#fda4af;">❌ "${esc(w.bad)}"</strong><p style="font-size:.82rem;color:var(--muted);margin:4px 0;">${esc(w.why)}</p><p style="font-size:.84rem;color:#a7f3d0;">✅ 대신 이렇게: "${esc(w.better)}"</p></div>`).join("")}`;
+      } else {
+        el("resTabBody").innerHTML = `
+          <div class="bubble-box"><strong style="color:var(--gold);">⚖️ 두 사람 사주 원국 & 오행 비율</strong>
+            <p style="font-size:.84rem;margin:6px 0;color:var(--muted);">${esc(meta.nameA)}: ${chartA.pillars.year?.korean} ${chartA.pillars.month?.korean} ${chartA.pillars.day?.korean} / ${esc(meta.nameB)}: ${chartB.pillars.year?.korean} ${chartB.pillars.month?.korean} ${chartB.pillars.day?.korean}</p>
+            ${(chartA.distribution||[]).map(e=>`<div class="el-bar"><span>${e.name}</span><div class="el-track"><div class="el-fill" style="width:${e.percent}%"></div></div><span>${e.percent}%</span></div>`).join("")}
+          </div>
+          <div class="bubble-box"><strong style="color:var(--gold);">🧠 MBTI × 애착유형 심리 심층 분석</strong><p style="font-size:.88rem;line-height:1.75;white-space:pre-line;margin-top:6px;">${esc(r.deepPsychAnalysis)}</p></div>
+          <div class="bubble-box"><strong style="color:var(--pink);">🔮 KASI 사주 궁합 심층 분석</strong><p style="font-size:.88rem;line-height:1.75;white-space:pre-line;margin-top:6px;">${esc(r.deepSajuAnalysis)}</p></div>
+          <div class="bubble-box"><strong style="color:#a7f3d0;">💍 장기 연애·결혼 로드맵</strong><p style="font-size:.88rem;line-height:1.75;white-space:pre-line;margin-top:6px;">${esc(r.longTermRoadmap)}</p></div>`;
+      }
+    };
+
+    function updateFqBadge() {
+      const n = Number(st.user?.followup_credits || 0);
+      el("followupBadge").textContent = n > 0 ? `✨ 남은 추가 질문: ${n}회` : `🔒 무료 1회 소진 · 추가 질문 시 이용권 1매당 2회 충전`;
+    }
+    el("fqSendBtn").onclick = async () => {
+      const q = el("fqInput").value.trim(); if (!q || !st.lastResult) return;
+      if (Number(st.user?.followup_credits||0)<=0) {
+        if (Number(st.user?.credits||0)<1) { if(confirm("이용권 1매로 추가 질문 2회를 충전할 수 있습니다. 구매할까요?")) openCharge(); return; }
+        if (!confirm(`이용권 1매로 추가 질문 2회를 충전할까요? (보유: ${st.user.credits}회)`)) return;
+        const u = await safeJson(await fetch("/api/love/followup/unlock",{method:"POST"}));
+        if (u.error) return alert(u.error);
+        st.user.credits=u.credits; st.user.followup_credits=u.followup_credits; renderAuth(); updateFqBadge();
+      }
+      el("fqInput").value=""; el("chatLog").innerHTML += `<div style="align-self:flex-end;background:rgba(168,85,247,.35);padding:9px 13px;border-radius:14px;font-size:.86rem;">${esc(q)}</div>`;
+      const rid="r_"+Date.now(); el("chatLog").innerHTML += `<div id="${rid}" style="background:rgba(255,255,255,.08);padding:10px 13px;border-radius:14px;font-size:.86rem;">답변 작성 중...</div>`;
+      const r = await safeJson(await fetch("/api/love/followup",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contextSummary:st.lastResult.reading.executiveSummary.slice(0,400),question:q})}));
+      el(rid).textContent = r.answer || r.error;
+      if (typeof r.followup_credits==="number"){ st.user.followup_credits=r.followup_credits; updateFqBadge(); }
+    };
+
+    el("copyBtn").onclick = async () => {
+      if (!st.lastResult) return;
+      const r = st.lastResult.reading;
+      await navigator.clipboard.writeText(`[달빛연애정원] ${r.coupleTitle} (${r.chemistryScore}점)\n\n${r.executiveSummary}\n\n${r.deepPsychAnalysis}\n\n${r.deepSajuAnalysis}\n\n${r.longTermRoadmap}`);
+      alert("✅ 전체 리포트가 복사되었습니다!");
+    };
+
+    el("cardBtn").onclick = () => {
+      if (!st.lastResult) return;
+      const { meta, reading } = st.lastResult;
+      const c = document.createElement("canvas"); c.width=1080; c.height=1350;
+      const ctx = c.getContext("2d"), g = ctx.createLinearGradient(0,0,1080,1350);
+      g.addColorStop(0,"#140b2e"); g.addColorStop(1,"#2e1065"); ctx.fillStyle=g; ctx.fillRect(0,0,1080,1350);
+      ctx.strokeStyle="#fde68a"; ctx.lineWidth=4; ctx.strokeRect(48,48,984,1254);
+      ctx.fillStyle="#fde68a"; ctx.textAlign="center"; ctx.font="bold 42px sans-serif"; ctx.fillText("🌙 달빛연애정원",540,150);
+      ctx.fillStyle="#f9a8d4"; ctx.font="bold 46px sans-serif"; ctx.fillText(`${meta.nameA} (${meta.mbtiA}) ♥ ${meta.nameB} (${meta.mbtiB})`,540,340);
+      ctx.fillStyle="#fde68a"; ctx.font="bold 150px sans-serif"; ctx.fillText(`${reading.chemistryScore||90}점`,540,560);
+      ctx.fillStyle="#fff"; ctx.font="bold 34px sans-serif"; ctx.fillText((reading.coupleTitle||"").slice(0,28),540,720);
+      ctx.fillStyle="#e9d5ff"; ctx.font="28px sans-serif"; ctx.fillText(`애착유형: ${meta.attachA}`,540,830);
+      const a = document.createElement("a"); a.download=`달빛연애정원_${meta.nameA}_${meta.nameB}.png`; a.href=c.toDataURL(); a.click();
+    };
+
+    el("pdfBtn").onclick = async () => {
+      if (!st.lastResult) return;
+      if (!st.user) return alert("로그인 후 이용 가능합니다.");
+      if (!st.lastResult._pdfOk) {
+        if (Number(st.user.credits||0)<1) { if(confirm("PDF 소장에 이용권 1매가 필요합니다. 구매할까요?")) openCharge(); return; }
+        if (!confirm(`PDF 소장 시 이용권 1매가 차감됩니다. (보유: ${st.user.credits}회)`)) return;
+        const u = await safeJson(await fetch("/api/report/unlock",{method:"POST"}));
+        if (u.error) return alert(u.error);
+        st.user.credits=u.credits; st.lastResult._pdfOk=true; renderAuth();
+      }
+      const { meta, reading } = st.lastResult;
+      const d = await safeJson(await fetch("/api/report/prepare",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+        name:`${meta.nameA}_${meta.nameB}`, title:`${meta.nameA} ♥ ${meta.nameB} 연애 사용설명서`,
+        sections:[
+          {heading:"총평 요약",text:reading.executiveSummary},
+          {heading:"싸우는 이유 TOP 3",text:(reading.top3FightReasons||[]).map((f,i)=>`${i+1}. ${f.title}\n원인: ${f.cause}\n해법: ${f.solution}`).join("\n\n")},
+          {heading:"카톡 화해 대본",text:(reading.kakaoScripts||[]).map(k=>`[${k.situation}]\n${k.message}`).join("\n\n")},
+          {heading:"MBTI × 애착유형 심층 분석",text:reading.deepPsychAnalysis},
+          {heading:"KASI 사주 궁합 분석",text:reading.deepSajuAnalysis},
+          {heading:"장기 연애·결혼 로드맵",text:reading.longTermRoadmap},
+        ]
+      })}));
+      if (d.downloadUrl) location.href = d.downloadUrl;
+    };
+
+    function openCharge() {
+      if (!st.user) { if(confirm("카카오 로그인 후 구매 가능합니다.")) location.href="/auth/kakao"; return; }
+      hideAll(); el("curCredTag").textContent = `보유: ${st.user.credits}회`; el("chargeSection").classList.remove("hidden");
+    }
+    const PORTONE_STORE = "store-b777c761-c4b8-490b-ac53-80efd21f491a";
+    const PORTONE_TEST_CH = { tosspay:"channel-key-dc1f5e7d-5cbb-4307-8c00-1eddc67d0f3b", kakaopay:"channel-key-9cd5c0c6-e7db-41bd-bd61-a7d84250ba33", kicc:"channel-key-e83fa8e7-98f6-486b-8a7b-a38a4d2c45d3" };
+    document.querySelectorAll(".charge-card").forEach(c => c.onclick = async () => {
+      if (!el("agreeChk").checked) return alert("환불 규정에 동의 체크해주세요.");
+      const amt=Number(c.dataset.amt), price=Number(c.dataset.price);
+      const pick = prompt("결제 수단 번호를 입력하세요:\n1: 토스페이\n2: 카카오페이\n3: 신용카드(이지페이)", "1");
+      const key = pick==="2"?PORTONE_TEST_CH.kakaopay:pick==="3"?PORTONE_TEST_CH.kicc:PORTONE_TEST_CH.tosspay;
+      const res = await PortOne.requestPayment({ storeId:PORTONE_STORE, channelKey:key, paymentId:`love_${Date.now()}`, orderName:`달빛연애정원 ${amt}이용권`, totalAmount:price, currency:"CURRENCY_KRW", payMethod:pick==="3"?"CARD":"EASY_PAY" });
+      if (res?.code!=null) return alert(res.message||"취소됨");
+      if (res?.paymentId) {
+        const v = await safeJson(await fetch("/api/payment/complete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({paymentId:res.paymentId,amount:amt})}));
+        if (v.error) return alert(v.error);
+        alert(`✅ ${amt}이용권 충전 완료!`); await loadMe(); openCharge();
+      }
+    });
+
+    async function openHistory() {
+      hideAll(); el("historySection").classList.remove("hidden");
+      if (!st.user) return el("historyList").innerHTML = "<p>로그인 후 이용 가능합니다.</p>";
+      if (!st.user.vault_unlocked) {
+        el("historyList").innerHTML = `<div class="bubble-box" style="text-align:center;"><h4>🔒 평생 보관함 (2이용권 영구 개방)</h4><p style="font-size:.84rem;color:var(--muted);margin:8px 0 14px;">한 번 열면 모든 커플 리포트를 평생 다시 볼 수 있어요.</p><button type="button" class="btn btn-gold" onclick="unlockVault()">🔓 이용권 2매로 영구 개방</button></div>`;
+        return;
+      }
+      const d = await (await fetch("/api/history")).json();
+      el("historyList").innerHTML = (d.items||[]).length ? d.items.map((it,i)=>`<div class="bubble-box" style="display:flex;justify-content:space-between;align-items:center;"><div><strong>${esc(it.subject_name)}</strong><div style="font-size:.78rem;color:var(--muted);">${esc(it.summary)}</div></div><button type="button" class="btn" onclick='viewHist(${i})'>열기</button></div>`).join("") : "<p>저장된 리포트가 없습니다.</p>";
+      window._hItems = d.items || [];
+    }
+    window.viewHist = (i) => { const s=window._hItems[i].result_json; st.lastResult=s; hideAll(); renderFull(s); el("resultSection").classList.remove("hidden"); };
+    window.unlockVault = async () => {
+      if (Number(st.user.credits||0)<2) { if(confirm("2이용권이 필요합니다. 구매할까요?")) openCharge(); return; }
+      const u = await safeJson(await fetch("/api/history/unlock",{method:"POST"}));
+      if (u.error) return alert(u.error);
+      st.user.credits=u.credits; st.user.vault_unlocked=true; renderAuth(); openHistory();
+    };
+
+    async function loadReviews() {
+      try {
+        const d = await safeJson(await fetch("/api/reviews"));
+        el("revSummary").textContent = d.totalCount ? `★ ${d.avgRating} · ${d.totalCount}개의 후기` : "첫 후기를 남겨보세요!";
+        el("revList").innerHTML = (d.reviews||[]).map(r=>`<div class="bubble-box"><div style="font-size:.8rem;color:var(--gold);">${"★".repeat(r.rating)} ${esc(r.nickname)}</div><p style="font-size:.84rem;margin-top:4px;">${esc(r.content)}</p></div>`).join("");
+      } catch {}
+    }
+    loadReviews();
+    el("revForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const r = await safeJson(await fetch("/api/reviews",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({rating:el("revRate").value,product_name:el("revProd").value,content:el("revTxt").value})}));
+      if (r.error) return alert(r.error);
+      el("revTxt").value=""; el("revForm").classList.add("hidden"); loadReviews();
+    };
+
+    el("admBtn").onclick = async () => {
+      const p = prompt("관리자 PIN:"); if (!p) return; st.admPin = p;
+      try { await loadAdmin(); hideAll(); el("adminSection").classList.remove("hidden"); } catch (e) { alert(e.message); }
+    };
+    async function loadAdmin() {
+      const d = await safeJson(await fetch("/api/admin/dashboard",{headers:{"x-admin-pin":st.admPin}}));
+      if (d.error) throw new Error(d.error);
+      const rev = (d.payments||[]).filter(p=>p.status==="paid").reduce((s,p)=>s+Number(p.amount||0),0);
+      el("admKpis").innerHTML = `<div class="bubble-box">방문자: <strong>${d.visits}</strong></div><div class="bubble-box">회원: <strong>${d.users.length}명</strong></div><div class="bubble-box">분석: <strong>${d.history.length}건</strong></div><div class="bubble-box">매출: <strong>${rev.toLocaleString()}원</strong></div>`;
+      el("admUsers").innerHTML = d.users.map(u=>`<div class="bubble-box" style="display:flex;justify-content:space-between;align-items:center;"><span>${esc(u.nickname)} (${u.credits}회)</span><button type="button" class="btn" onclick="giveC(${u.id},1)">+1</button></div>`).join("");
+    }
+    window.giveC = async (id, d) => { await fetch(`/api/admin/users/${id}/credits`,{method:"POST",headers:{"Content-Type":"application/json","x-admin-pin":st.admPin},body:JSON.stringify({delta:d})}); loadAdmin(); loadMe(); };
+  </script>
+</body>
+</html>
