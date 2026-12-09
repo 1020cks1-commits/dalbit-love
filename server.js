@@ -254,46 +254,60 @@ const LOVE_LITE_SCHEMA = {
   properties: {
     coupleTitle: { type: Type.STRING },
     chemistryScore: { type: Type.INTEGER },
-    oneLineHook: { type: Type.STRING },
-    coreConflictPreview: { type: Type.STRING },
-    quickTip: { type: Type.STRING },
+    oneLineHook: { type: Type.STRING, description: "MBTI·애착·사주 3중 핵심 진단 (450자 이상)" },
+    coreConflictPreview: { type: Type.STRING, description: "가장 자주 부딪히는 핵심 원인 #1 심층 분석 (500자 이상)" },
+    partnerMindHint: { type: Type.STRING, description: "상대방 속마음 힌트 (350자 이상)" },
+    quickTip: { type: Type.STRING, description: "현실 조언 (250자 이상)" },
   },
-  required: ["coupleTitle", "chemistryScore", "oneLineHook", "coreConflictPreview", "quickTip"],
+  required: ["coupleTitle", "chemistryScore", "oneLineHook", "coreConflictPreview", "partnerMindHint", "quickTip"],
 };
 
-let reading = {};
-        if (isLite) {
-          const aiRes = await callGeminiFast({
-            apiKey, systemInstruction: sys,
-            prompt: `${summaryPrompt}\n\n[요청] 무료 맛보기지만 소름 돋게 구체적으로 oneLineHook(450자+), coreConflictPreview(500자+), partnerMindHint(350자+), quickTip(250자+)을 총 1,500자 이상 채워 JSON 작성.`,
-            schema: LOVE_LITE_SCHEMA, maxTokens: 3600,
-          });
-          reading = JSON.parse(String(aiRes.text || "{}").replace(/^```json\s*/i, "").replace(/```$/g, "").trim());
-        } else {
-          const p1 = await callGeminiFast({
-            apiKey, systemInstruction: sys + " 반드시 Part 1 심리·갈등 분량을 공백 포함 5,500자 이상으로 아주 풍부하게 작성하세요.",
-            prompt: `${summaryPrompt}\n\n[Part 1 요청] executiveSummary(1,100자+), deepPsychAnalysis(2,800자+), top3FightReasons(각 600자+ 3개), innerThoughts, kakaoScripts(3개), forbiddenWords(4개) JSON 작성.`,
-            schema: LOVE_PART1_SCHEMA, maxTokens: 12288,
-          });
-          await new Promise((r) => setTimeout(r, 600));
-          const p2 = await callGeminiFast({
-            apiKey, systemInstruction: sys + " 반드시 Part 2 KASI 정밀 사주궁합 분량을 공백 포함 6,000자 이상으로 전문 명리학자 수준으로 깊이 있게 작성하세요.",
-            prompt: `${summaryPrompt}\n\n[Part 2 요청] sajuBadges(4~5개), deepSajuAnalysis(3,200자+ 일주/오행/합충/재물합/속궁합), sajuTimingAnalysis(1,800자+ 2026~2027 흐름), longTermRoadmap(1,600자+) JSON 작성.`,
-            schema: LOVE_PART2_SCHEMA, maxTokens: 12288,
-          });
-          const part1 = JSON.parse(String(p1.text || "{}").replace(/^```json\s*/i, "").replace(/```$/g, "").trim());
-          const part2 = JSON.parse(String(p2.text || "{}").replace(/^```json\s*/i, "").replace(/```$/g, "").trim());
-          reading = { ...part1, ...part2 };
-        }
+const LOVE_PART1_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    coupleTitle: { type: Type.STRING },
+    chemistryScore: { type: Type.INTEGER },
+    keywords: { type: Type.ARRAY, items: { type: Type.STRING } },
+    executiveSummary: { type: Type.STRING, description: "커플 관계 핵심 총평 (최소 1,100자 이상)" },
+    deepPsychAnalysis: { type: Type.STRING, description: "MBTI 4글자별 차이 × 애착유형 역학 × 감정 소통 구조 심층 심리 분석 (최소 2,800자 이상, [소제목] 구분)" },
+    top3FightReasons: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: { title: { type: Type.STRING }, cause: { type: Type.STRING, description: "최소 350자 이상 구체적 원인" }, solution: { type: Type.STRING, description: "최소 250자 이상 해법" } },
+        required: ["title", "cause", "solution"],
+      },
+    },
+    innerThoughts: {
+      type: Type.OBJECT,
+      properties: {
+        personA: { type: Type.OBJECT, properties: { surface: { type: Type.STRING }, realHeart: { type: Type.STRING } }, required: ["surface", "realHeart"] },
+        personB: { type: Type.OBJECT, properties: { surface: { type: Type.STRING }, realHeart: { type: Type.STRING } }, required: ["surface", "realHeart"] },
+      },
+      required: ["personA", "personB"],
+    },
+    kakaoScripts: {
+      type: Type.ARRAY,
+      items: { type: Type.OBJECT, properties: { situation: { type: Type.STRING }, message: { type: Type.STRING } }, required: ["situation", "message"] },
+    },
+    forbiddenWords: {
+      type: Type.ARRAY,
+      items: { type: Type.OBJECT, properties: { bad: { type: Type.STRING }, why: { type: Type.STRING }, better: { type: Type.STRING } }, required: ["bad", "why", "better"] },
+    },
+  },
+  required: ["coupleTitle", "chemistryScore", "keywords", "executiveSummary", "deepPsychAnalysis", "top3FightReasons", "innerThoughts", "kakaoScripts", "forbiddenWords"],
+};
 
-        const totalChars = isLite
-          ? [reading.oneLineHook, reading.coreConflictPreview, reading.partnerMindHint, reading.quickTip].filter(Boolean).join("").length
-          : [
-              reading.executiveSummary, reading.deepPsychAnalysis, reading.deepSajuAnalysis, reading.sajuTimingAnalysis, reading.longTermRoadmap,
-              ...(reading.top3FightReasons || []).map((f) => `${f.title}${f.cause}${f.solution}`),
-              ...(reading.kakaoScripts || []).map((k) => `${k.situation}${k.message}`),
-              ...(reading.forbiddenWords || []).map((w) => `${w.bad}${w.why}${w.better}`),
-            ].filter(Boolean).join("").length;
+const LOVE_PART2_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    sajuBadges: { type: Type.ARRAY, items: { type: Type.STRING }, description: "두 사람 사주 궁합 핵심 키워드 배지 4~5개 (예: ✨ 일간 상생, 💛 오행 보완)" },
+    deepSajuAnalysis: { type: Type.STRING, description: "KASI 만세력 기반 두 사람의 일간·일지·오행·합충형파해·속궁합·재물합 초정밀 사주 궁합 분석 (최소 3,200자 이상, [소제목]과 줄바꿈 구분)" },
+    sajuTimingAnalysis: { type: Type.STRING, description: "2026~2027년 두 사람의 세운·대운 흐름, 관계 전환점, 조심할 시기 (최소 1,800자 이상, [소제목] 구분)" },
+    longTermRoadmap: { type: Type.STRING, description: "장기 연애·결혼 현실 로드맵 및 두 사람 맞춤 개운 처방 (최소 1,600자 이상, [소제목] 구분)" },
+  },
+  required: ["sajuBadges", "deepSajuAnalysis", "sajuTimingAnalysis", "longTermRoadmap"],
+};
 async function callGeminiFast({ apiKey, systemInstruction, prompt, schema, maxTokens }) {
   const ai = new GoogleGenAI({ apiKey });
   for (const model of MODEL_CANDIDATES) {
