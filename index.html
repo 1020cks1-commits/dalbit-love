@@ -197,8 +197,9 @@
               <input type="number" id="mA" class="inp" value="8" placeholder="월" />
               <input type="number" id="dA" class="inp" value="15" placeholder="일" />
             </div>
-            <div class="two" style="align-items:center;">
-              <input type="number" id="hA" class="inp" value="14" min="0" max="23" placeholder="태어난 시(0~23)" />
+            <div class="three" style="align-items:center;">
+              <input type="number" id="hA" class="inp" value="14" min="0" max="23" placeholder="시(0~23)" />
+              <input type="number" id="minA" class="inp" value="30" min="0" max="59" placeholder="분(0~59)" />
               <label style="font-size:.82rem;"><input type="checkbox" id="unkA" /> 시간 모름</label>
             </div>
           </div>
@@ -215,8 +216,9 @@
               <input type="number" id="mB" class="inp" value="5" placeholder="월" />
               <input type="number" id="dB" class="inp" value="20" placeholder="일" />
             </div>
-            <div class="two" style="align-items:center;">
-              <input type="number" id="hB" class="inp" value="12" min="0" max="23" placeholder="태어난 시(0~23)" />
+           <div class="three" style="align-items:center;">
+              <input type="number" id="hB" class="inp" value="12" min="0" max="23" placeholder="시(0~23)" />
+              <input type="number" id="minB" class="inp" value="0" min="0" max="59" placeholder="분(0~59)" />
               <label style="font-size:.82rem;"><input type="checkbox" id="unkB" checked /> 시간 모름</label>
             </div>
           </div>
@@ -476,7 +478,7 @@
     window.setCal = (t, l, btn) => { st[t].lunar = l; btn.parentElement.querySelectorAll(".mini-tab").forEach(x=>x.classList.remove("active")); btn.classList.add("active"); };
 
     const QUIZ = [
-      { q:"Q1. 연락이 3시간 안 될 때 나는?", opts:[["계속 기다리며 불안해진다","anxious"],["왜 연락 없지? 이유가 궁금하다","anxious"],["바빠서 그럴 수 있지 하고 넘긴다","secure"],["나도 내 할 일 하며 신경 안 쓴다","avoidant"]] },
+    { q:"Q1. 연락이 3시간 안 될 때 나는?", opts:[["연락이 될 때까지 계속 연락한다","anxious"],["계속 기다리며 불안해진다","anxious"],["왜 연락 없지? 이유가 궁금하다","anxious"],["바빠서 그럴 수 있지 하고 넘긴다","secure"],["나도 내 할 일 하며 신경 안 쓴다","avoidant"]] },
       { q:"Q2. 다툴 때 나는 주로?", opts:[["지금 당장 풀어야 직성이 풀린다","anxious"],["혼자 생각할 시간을 갖고 싶다","avoidant"],["차분히 대화로 해결하려 한다","secure"]] },
       { q:"Q3. 서로 거리감이 느껴질 때 나는?", opts:[["불안해서 더 확인하고 매달린다","anxious"],["더 자유롭게 두고 한 발 물러난다","avoidant"],["솔직하게 이유를 물어보고 맞춘다","secure"]] },
       { q:"Q4. 사랑이 식었다고 느낄 때 나는?", opts:[["왜 식었는지 이유부터 확인한다","anxious"],["혼자 정리하고 서서히 마음을 접는다","avoidant"],["대화로 온도를 다시 회복하려 한다","secure"]] },
@@ -505,8 +507,8 @@
       try {
         const body = {
           mode,relationStatus: st.relationStatus, focusTopic: st.topic, customQuestion: el("customQInput").value.trim(), quizA: st.quiz, partnerAttach: st.partnerAttach,
-          personA: { name:el("nameA").value.trim()||"나", gender:st.A.gender, mbti:st.A.mbti, isLunar:st.A.lunar, year:el("yA").value, month:el("mA").value, day:el("dA").value, hour:el("hA").value, unknownTime:el("unkA").checked },
-          personB: { name:el("nameB").value.trim()||"상대방", gender:st.B.gender, mbti:st.B.mbti, isLunar:st.B.lunar, year:el("yB").value, month:el("mB").value, day:el("dB").value, hour:el("hB").value, unknownTime:el("unkB").checked },
+         personA: { name:el("nameA").value.trim()||"나", gender:st.A.gender, mbti:st.A.mbti, isLunar:st.A.lunar, year:el("yA").value, month:el("mA").value, day:el("dA").value, hour:el("hA").value, minute:el("minA").value, unknownTime:el("unkA").checked },
+          personB: { name:el("nameB").value.trim()||"상대방", gender:st.B.gender, mbti:st.B.mbti, isLunar:st.B.lunar, year:el("yB").value, month:el("mB").value, day:el("dB").value, hour:el("hB").value, minute:el("minB").value, unknownTime:el("unkB").checked },
         };
         const start = await safeJson(await fetch("/api/love",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}));
         if (!start.jobId) throw new Error(start.error||"요청 실패");
