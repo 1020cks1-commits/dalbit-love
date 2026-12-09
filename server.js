@@ -40,6 +40,7 @@ const supabase =
 app.get("/", (req, res) => res.sendFile(path.join(__dirname, "index.html")));
 app.get("/images/bg.png", (req, res) => res.sendFile(path.join(__dirname, "bg.png")));
 app.get("/images/hero.png", (req, res) => res.sendFile(path.join(__dirname, "hero.png")));
+app.get("/images/hero.mp4", (req, res) => res.sendFile(path.join(__dirname, "hero.mp4")));
 
 app.get("/robots.txt", (req, res) => {
   res.type("text/plain").send("User-agent: *\nAllow: /\n");
