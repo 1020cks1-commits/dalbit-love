@@ -1,0 +1,20 @@
+{
+  "name": "dalbit-love-garden",
+  "version": "1.0.0",
+  "description": "MBTI + 애착유형 + KASI 사주 3중 교차 커플 심리 리포트 달빛연애정원",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@google/genai": "^3.0.0",
+    "@supabase/supabase-js": "^2.49.1",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "manseryeok": "^2.0.0",
+    "pdfkit": "^0.15.0"
+  }
+}
