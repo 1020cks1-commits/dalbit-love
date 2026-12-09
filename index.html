@@ -281,13 +281,11 @@
       </div>
       <div class="bubble-box"><p id="fullSummary" style="font-size:.9rem;line-height:1.7;white-space:pre-line;"></p></div>
 
-      <div class="res-tabs">
-        <button type="button" class="res-tab active" onclick="setResTab('t1',this)">🏆 싸움·속마음</button>
+     <div class="res-tabs">
+        <button type="button" class="res-tab active" onclick="setResTab('t1',this)">🏆 싸움·속마음·심리</button>
         <button type="button" class="res-tab" onclick="setResTab('t2',this)">💬 카톡대본·금기어</button>
-        <button type="button" class="res-tab" onclick="setResTab('t3',this)">🧠 심리·사주해부</button>
+        <button type="button" class="res-tab" onclick="setResTab('t3',this)">🔮 궁합·사주 정밀분석</button>
       </div>
-      <div id="resTabBody"></div>
-
       <div class="bubble-box" style="margin-top:16px;">
         <strong style="color:var(--gold);">💬 달빛 선생님께 우리 커플 추가 질문</strong>
         <div id="followupBadge" style="font-size:.78rem;color:var(--pink);margin:4px 0 10px;"></div>
@@ -555,6 +553,27 @@
       setResTab("t1", document.querySelector(".res-tab"));
     }
 
+function buildSajuCardHtml(name, chart) {
+      const cols = [
+        { l:"시주", p:chart.pillars.hour, tg:chart.tenGods?.hour },
+        { l:"일주(나)", p:chart.pillars.day, tg:chart.tenGods?.day, day:true },
+        { l:"월주", p:chart.pillars.month, tg:chart.tenGods?.month },
+        { l:"연주", p:chart.pillars.year, tg:chart.tenGods?.year },
+      ];
+      const cMap = { 목:"#34d399", 화:"#fb7185", 토:"#fbbf24", 금:"#e2e8f0", 수:"#60a5fa" };
+      return `<div style="margin-bottom:12px;"><div style="font-size:.82rem;color:var(--gold);font-weight:700;margin-bottom:6px;">🌙 ${esc(name)} 사주팔자 원국</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">${cols.map(({l,p,tg,day})=>!p?`<div style="padding:8px 4px;border-radius:12px;background:rgba(255,255,255,.05);text-align:center;font-size:.72rem;"><div style="color:var(--muted);">${l}</div><div style="font-size:1.1rem;margin:6px 0;">?</div><div>미상</div></div>`:`<div style="padding:8px 4px;border-radius:12px;background:${day?"rgba(253,230,138,.12)":"rgba(255,255,255,.05)"};border:1px solid ${day?"rgba(253,230,138,.45)":"rgba(255,255,255,.1)"};text-align:center;font-size:.72rem;"><div style="color:var(--muted);">${l}</div><div style="font-size:1.25rem;font-weight:700;color:${cMap[p.stem.element]||"#fff"};margin-top:4px;">${esc(p.stem.hanja)}</div><div style="color:var(--muted);font-size:.68rem;">${esc(p.stem.korean)}(${esc(p.stem.element)})</div><div style="font-size:1.25rem;font-weight:700;color:${cMap[p.branch.element]||"#fff"};margin-top:4px;">${esc(p.branch.hanja)}</div><div style="color:var(--muted);font-size:.68rem;">${esc(p.branch.korean)}(${esc(p.branch.element)})</div></div>`).join("")}</div></div>`;
+    }
+    function buildPentagonSvg(distA, distB) {
+      const cx=115, cy=110, rMax=72, ord=["목","화","토","금","수"], col={목:"#34d399",화:"#fb7185",토:"#fbbf24",금:"#e2e8f0",수:"#60a5fa"};
+      const mA = Object.fromEntries((distA||[]).map(d=>[d.name,d.percent])), mB = Object.fromEntries((distB||[]).map(d=>[d.name,d.percent]));
+      const pt=(i,r)=>{const a=(-Math.PI/2)+(i*2*Math.PI)/5; return [cx+Math.cos(a)*rMax*r, cy+Math.sin(a)*rMax*r];};
+      const webs=[.33,.66,1].map(r=>`<polygon points="${ord.map((_,i)=>pt(i,r).join(",")).join(" ")}" fill="none" stroke="rgba(255,255,255,.14)"/>`).join("");
+      const pA=`<polygon points="${ord.map((n,i)=>pt(i,Math.max(.18,Math.min(1,(mA[n]||0)/55))).join(",")).join(" ")}" fill="rgba(253,230,138,.24)" stroke="#fde68a" stroke-width="2"/>`;
+      const pB=`<polygon points="${ord.map((n,i)=>pt(i,Math.max(.18,Math.min(1,(mB[n]||0)/55))).join(",")).join(" ")}" fill="rgba(244,114,182,.22)" stroke="#f9a8d4" stroke-width="2"/>`;
+      const lbl=ord.map((n,i)=>{const [x,y]=pt(i,1.24); return `<text x="${x}" y="${y+4}" text-anchor="middle" fill="${col[n]}" font-size="11" font-weight="700">${n}</text>`;}).join("");
+      return `<svg width="230" height="215" viewBox="0 0 230 215">${webs}${pA}${pB}${lbl}</svg>`;
+    }
+
     window.setResTab = (t, btn) => {
       if (!st.lastResult) return;
       document.querySelectorAll(".res-tab").forEach(x=>x.classList.remove("active"));
@@ -566,22 +585,25 @@
           ${(r.top3FightReasons||[]).map((f,i)=>`<div class="bubble-box"><strong style="color:var(--pink);">${i+1}. ${esc(f.title)}</strong><p style="font-size:.86rem;margin:6px 0;white-space:pre-line;">${esc(f.cause)}</p><p style="font-size:.84rem;color:#a7f3d0;">💡 해법: ${esc(f.solution)}</p></div>`).join("")}
           <h4 style="color:var(--gold);margin:14px 0 8px;">💗 상대가 침묵·짜증 낼 때 진짜 속마음 번역</h4>
           <div class="bubble-box"><strong style="color:var(--gold);">${esc(meta.nameA)} (${esc(meta.mbtiA)})</strong><div style="font-size:.82rem;color:var(--muted);margin-top:4px;">겉표현: "${esc(r.innerThoughts?.personA?.surface)}"</div><div class="kakao-msg" style="background:rgba(192,132,252,.25);color:#fff;border:1px solid var(--purple);">진짜 속마음: "${esc(r.innerThoughts?.personA?.realHeart)}"</div></div>
-          <div class="bubble-box"><strong style="color:var(--pink);">${esc(meta.nameB)} (${esc(meta.mbtiB)})</strong><div style="font-size:.82rem;color:var(--muted);margin-top:4px;">겉표현: "${esc(r.innerThoughts?.personB?.surface)}"</div><div class="kakao-msg">진짜 속마음: "${esc(r.innerThoughts?.personB?.realHeart)}"</div></div>`;
+          <div class="bubble-box"><strong style="color:var(--pink);">${esc(meta.nameB)} (${esc(meta.mbtiB)})</strong><div style="font-size:.82rem;color:var(--muted);margin-top:4px;">겉표현: "${esc(r.innerThoughts?.personB?.surface)}"</div><div class="kakao-msg">진짜 속마음: "${esc(r.innerThoughts?.personB?.realHeart)}"</div></div>
+          <div class="bubble-box" style="margin-top:14px;"><strong style="color:var(--gold);">🧠 MBTI × 애착유형 심층 심리 해부</strong><p style="font-size:.88rem;line-height:1.78;white-space:pre-line;margin-top:8px;">${esc(r.deepPsychAnalysis)}</p></div>`;
       } else if (t === "t2") {
         el("resTabBody").innerHTML = `
           <h4 style="color:var(--gold);margin-bottom:8px;">💬 복사해서 바로 보내는 실제 카톡 화해 대본</h4>
-          ${(r.kakaoScripts||[]).map((k,i)=>`<div class="bubble-box"><div style="display:flex;justify-content:space-between;align-items:center;"><strong style="color:var(--pink);font-size:.86rem;">${esc(k.situation)}</strong><button type="button" class="btn" style="padding:4px 10px;font-size:.74rem;" onclick="navigator.clipboard.writeText(decodeURIComponent('${encodeURIComponent(k.message)}'));alert('카톡 대본 복사 완료!')">복사</button></div><div class="kakao-msg">${esc(k.message)}</div></div>`).join("")}
+          ${(r.kakaoScripts||[]).map(k=>`<div class="bubble-box"><div style="display:flex;justify-content:space-between;align-items:center;"><strong style="color:var(--pink);font-size:.86rem;">${esc(k.situation)}</strong><button type="button" class="btn" style="padding:4px 10px;font-size:.74rem;" onclick="navigator.clipboard.writeText(decodeURIComponent('${encodeURIComponent(k.message)}'));alert('카톡 대본 복사 완료!')">복사</button></div><div class="kakao-msg">${esc(k.message)}</div></div>`).join("")}
           <h4 style="color:#fda4af;margin:14px 0 8px;">🚫 절대 쓰면 안 되는 금기어</h4>
           ${(r.forbiddenWords||[]).map(w=>`<div class="bad-word"><strong style="color:#fda4af;">❌ "${esc(w.bad)}"</strong><p style="font-size:.82rem;color:var(--muted);margin:4px 0;">${esc(w.why)}</p><p style="font-size:.84rem;color:#a7f3d0;">✅ 대신 이렇게: "${esc(w.better)}"</p></div>`).join("")}`;
       } else {
         el("resTabBody").innerHTML = `
-          <div class="bubble-box"><strong style="color:var(--gold);">⚖️ 두 사람 사주 원국 & 오행 비율</strong>
-            <p style="font-size:.84rem;margin:6px 0;color:var(--muted);">${esc(meta.nameA)}: ${chartA.pillars.year?.korean} ${chartA.pillars.month?.korean} ${chartA.pillars.day?.korean} / ${esc(meta.nameB)}: ${chartB.pillars.year?.korean} ${chartB.pillars.month?.korean} ${chartB.pillars.day?.korean}</p>
-            ${(chartA.distribution||[]).map(e=>`<div class="el-bar"><span>${e.name}</span><div class="el-track"><div class="el-fill" style="width:${e.percent}%"></div></div><span>${e.percent}%</span></div>`).join("")}
+          <div class="bubble-box">
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">${(r.sajuBadges||[]).map(b=>`<span class="mini-tab active">${esc(b)}</span>`).join("")}</div>
+            ${buildSajuCardHtml(meta.nameA, chartA)}
+            ${buildSajuCardHtml(meta.nameB, chartB)}
+            <div style="text-align:center;margin:10px 0;">${buildPentagonSvg(chartA.distribution, chartB.distribution)}<div style="font-size:.74rem;color:var(--muted);">🟡 ${esc(meta.nameA)} 오행 vs 🌸 ${esc(meta.nameB)} 오행</div></div>
           </div>
-          <div class="bubble-box"><strong style="color:var(--gold);">🧠 MBTI × 애착유형 심리 심층 분석</strong><p style="font-size:.88rem;line-height:1.75;white-space:pre-line;margin-top:6px;">${esc(r.deepPsychAnalysis)}</p></div>
-          <div class="bubble-box"><strong style="color:var(--pink);">🔮 KASI 사주 궁합 심층 분석</strong><p style="font-size:.88rem;line-height:1.75;white-space:pre-line;margin-top:6px;">${esc(r.deepSajuAnalysis)}</p></div>
-          <div class="bubble-box"><strong style="color:#a7f3d0;">💍 장기 연애·결혼 로드맵</strong><p style="font-size:.88rem;line-height:1.75;white-space:pre-line;margin-top:6px;">${esc(r.longTermRoadmap)}</p></div>`;
+          <div class="bubble-box"><strong style="color:var(--gold);">🔮 KASI 궁합·사주 정밀 분석</strong><p style="font-size:.88rem;line-height:1.78;white-space:pre-line;margin-top:8px;">${esc(r.deepSajuAnalysis)}</p></div>
+          <div class="bubble-box"><strong style="color:var(--pink);">🌊 2026~2027년 두 사람 대운·세운 흐름</strong><p style="font-size:.88rem;line-height:1.78;white-space:pre-line;margin-top:8px;">${esc(r.sajuTimingAnalysis || "")}</p></div>
+          <div class="bubble-box"><strong style="color:#a7f3d0;">💍 장기 연애·결혼 로드맵 &amp; 개운 처방</strong><p style="font-size:.88rem;line-height:1.78;white-space:pre-line;margin-top:8px;">${esc(r.longTermRoadmap)}</p></div>`;
       }
     };
 
@@ -646,6 +668,7 @@
           {heading:"카톡 화해 대본",text:(reading.kakaoScripts||[]).map(k=>`[${k.situation}]\n${k.message}`).join("\n\n")},
           {heading:"MBTI × 애착유형 심층 분석",text:reading.deepPsychAnalysis},
           {heading:"KASI 사주 궁합 분석",text:reading.deepSajuAnalysis},
+          {heading:"2026~2027 대운·세운 흐름",text:reading.sajuTimingAnalysis || ""},
           {heading:"장기 연애·결혼 로드맵",text:reading.longTermRoadmap},
         ]
       })}));
