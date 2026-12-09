@@ -342,9 +342,11 @@ app.post("/api/love", async (req, res) => {
       chartB = buildChart(body.personB);
     } catch { return res.status(400).json({ error: "생년월일 정보를 확인해주세요." }); }
 
-    const attachA = computeAttachment(body.quizA);
+const attachA = computeAttachment(body.quizA);
     const attachB = { type: body.partnerAttach || "미상(추정 필요)" };
+    const relStatus = body.relationStatus || "연애 중";
     const summaryPrompt = `
+[두 사람의 현재 관계] ${relStatus}
 [궁금한 주제] ${body.focusTopic || "전체 연애 심리·궁합"}
 [추가 고민] ${body.customQuestion || "없음"}
 [나(A): ${body.personA.name || "나"} / ${body.personA.gender === "male" ? "남" : "여"} / MBTI: ${body.personA.mbti || "미상"} / 애착유형(5문항 진단): ${attachA.type}]
@@ -358,8 +360,8 @@ app.post("/api/love", async (req, res) => {
     (async () => {
       try {
         const sys = isLite
-          ? "당신은 연애심리학자이자 명리학 대가 '달빛연애정원'입니다. MBTI, 애착유형, 사주 기질을 교차 분석해 소름 돋게 정확한 무료 맛보기 진단을 작성하세요. 마크다운(**) 금지."
-          : "당신은 연애심리학(MBTI·애착이론)과 KASI 명리학 대가 '달빛연애정원'입니다. 두 사람의 행동 패턴과 사주 원국을 교차 분석해 소름 돋게 구체적이고 현실적인 8,000자 이상의 심층 연애 사용설명서를 작성하세요. 마크다운(**) 기호는 절대 쓰지 마세요.";
+          ? `당신은 연애심리학자이자 명리학 대가 '달빛연애정원'입니다. 두 사람의 현재 관계("${relStatus}")에 100% 맞춰서 MBTI, 애착유형, 사주 기질을 교차 분석해 소름 돋게 정확한 무료 맛보기 진단을 작성하세요. 마크다운(**) 금지.`
+          : `당신은 연애심리학(MBTI·애착이론)과 KASI 명리학 대가 '달빛연애정원'입니다. 두 사람의 현재 관계("${relStatus}")와 행동 패턴, 사주 원국을 교차 분석해 짝사랑·썸이면 호감도와 진전 타이밍, 헤어진 사이면 재회 가능성과 연락법, 연애·결혼·부부면 갈등 해결과 카톡 대본 중심으로 8,000자 이상의 심층 연애 사용설명서를 작성하세요. 마크다운(**) 기호는 절대 쓰지 마세요.`;
 
         const aiRes = await callGeminiFast({
           apiKey,
