@@ -234,7 +234,7 @@ function buildChart(input) {
   });
   const total = Object.values(counts).reduce((a, b) => a + b, 0) || 1;
   const distribution = Object.entries(counts).map(([name, count]) => ({ name, count, percent: Math.round((count / total) * 100) }));
-  return { pillars, counts, distribution, voidBranches: raw.voidBranches || [], relations: raw.relations || {} };
+ return { pillars, tenGods: raw.tenGods || {}, counts, distribution, voidBranches: raw.voidBranches || [], relations: raw.relations || {} };
 }
 
 function computeAttachment(answers) {
@@ -261,52 +261,39 @@ const LOVE_LITE_SCHEMA = {
   required: ["coupleTitle", "chemistryScore", "oneLineHook", "coreConflictPreview", "quickTip"],
 };
 
-const LOVE_FULL_SCHEMA = {
-  type: Type.OBJECT,
-  properties: {
-    coupleTitle: { type: Type.STRING },
-    chemistryScore: { type: Type.INTEGER },
-    keywords: { type: Type.ARRAY, items: { type: Type.STRING } },
-    executiveSummary: { type: Type.STRING },
-    top3FightReasons: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: { title: { type: Type.STRING }, cause: { type: Type.STRING }, solution: { type: Type.STRING } },
-        required: ["title", "cause", "solution"],
-      },
-    },
-    innerThoughts: {
-      type: Type.OBJECT,
-      properties: {
-        personA: { type: Type.OBJECT, properties: { surface: { type: Type.STRING }, realHeart: { type: Type.STRING } }, required: ["surface", "realHeart"] },
-        personB: { type: Type.OBJECT, properties: { surface: { type: Type.STRING }, realHeart: { type: Type.STRING } }, required: ["surface", "realHeart"] },
-      },
-      required: ["personA", "personB"],
-    },
-    kakaoScripts: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: { situation: { type: Type.STRING }, message: { type: Type.STRING } },
-        required: ["situation", "message"],
-      },
-    },
-    forbiddenWords: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: { bad: { type: Type.STRING }, why: { type: Type.STRING }, better: { type: Type.STRING } },
-        required: ["bad", "why", "better"],
-      },
-    },
-    deepPsychAnalysis: { type: Type.STRING },
-    deepSajuAnalysis: { type: Type.STRING },
-    longTermRoadmap: { type: Type.STRING },
-  },
-  required: ["coupleTitle", "chemistryScore", "keywords", "executiveSummary", "top3FightReasons", "innerThoughts", "kakaoScripts", "forbiddenWords", "deepPsychAnalysis", "deepSajuAnalysis", "longTermRoadmap"],
-};
+let reading = {};
+        if (isLite) {
+          const aiRes = await callGeminiFast({
+            apiKey, systemInstruction: sys,
+            prompt: `${summaryPrompt}\n\n[요청] 무료 맛보기지만 소름 돋게 구체적으로 oneLineHook(450자+), coreConflictPreview(500자+), partnerMindHint(350자+), quickTip(250자+)을 총 1,500자 이상 채워 JSON 작성.`,
+            schema: LOVE_LITE_SCHEMA, maxTokens: 3600,
+          });
+          reading = JSON.parse(String(aiRes.text || "{}").replace(/^```json\s*/i, "").replace(/```$/g, "").trim());
+        } else {
+          const p1 = await callGeminiFast({
+            apiKey, systemInstruction: sys + " 반드시 Part 1 심리·갈등 분량을 공백 포함 5,500자 이상으로 아주 풍부하게 작성하세요.",
+            prompt: `${summaryPrompt}\n\n[Part 1 요청] executiveSummary(1,100자+), deepPsychAnalysis(2,800자+), top3FightReasons(각 600자+ 3개), innerThoughts, kakaoScripts(3개), forbiddenWords(4개) JSON 작성.`,
+            schema: LOVE_PART1_SCHEMA, maxTokens: 12288,
+          });
+          await new Promise((r) => setTimeout(r, 600));
+          const p2 = await callGeminiFast({
+            apiKey, systemInstruction: sys + " 반드시 Part 2 KASI 정밀 사주궁합 분량을 공백 포함 6,000자 이상으로 전문 명리학자 수준으로 깊이 있게 작성하세요.",
+            prompt: `${summaryPrompt}\n\n[Part 2 요청] sajuBadges(4~5개), deepSajuAnalysis(3,200자+ 일주/오행/합충/재물합/속궁합), sajuTimingAnalysis(1,800자+ 2026~2027 흐름), longTermRoadmap(1,600자+) JSON 작성.`,
+            schema: LOVE_PART2_SCHEMA, maxTokens: 12288,
+          });
+          const part1 = JSON.parse(String(p1.text || "{}").replace(/^```json\s*/i, "").replace(/```$/g, "").trim());
+          const part2 = JSON.parse(String(p2.text || "{}").replace(/^```json\s*/i, "").replace(/```$/g, "").trim());
+          reading = { ...part1, ...part2 };
+        }
 
+        const totalChars = isLite
+          ? [reading.oneLineHook, reading.coreConflictPreview, reading.partnerMindHint, reading.quickTip].filter(Boolean).join("").length
+          : [
+              reading.executiveSummary, reading.deepPsychAnalysis, reading.deepSajuAnalysis, reading.sajuTimingAnalysis, reading.longTermRoadmap,
+              ...(reading.top3FightReasons || []).map((f) => `${f.title}${f.cause}${f.solution}`),
+              ...(reading.kakaoScripts || []).map((k) => `${k.situation}${k.message}`),
+              ...(reading.forbiddenWords || []).map((w) => `${w.bad}${w.why}${w.better}`),
+            ].filter(Boolean).join("").length;
 async function callGeminiFast({ apiKey, systemInstruction, prompt, schema, maxTokens }) {
   const ai = new GoogleGenAI({ apiKey });
   for (const model of MODEL_CANDIDATES) {
@@ -364,17 +351,39 @@ const attachA = computeAttachment(body.quizA);
           ? `당신은 연애심리학자이자 명리학 대가 '달빛연애정원'입니다. 두 사람의 현재 관계("${relStatus}")에 100% 맞춰서 MBTI, 애착유형, 사주 기질을 교차 분석해 소름 돋게 정확한 무료 맛보기 진단을 작성하세요. 마크다운(**) 금지.`
           : `당신은 연애심리학(MBTI·애착이론)과 KASI 명리학 대가 '달빛연애정원'입니다. 두 사람의 현재 관계("${relStatus}")와 행동 패턴, 사주 원국을 교차 분석해 짝사랑·썸이면 호감도와 진전 타이밍, 헤어진 사이면 재회 가능성과 연락법, 연애·결혼·부부면 갈등 해결과 카톡 대본 중심으로 8,000자 이상의 심층 연애 사용설명서를 작성하세요. 마크다운(**) 기호는 절대 쓰지 마세요.`;
 
-        const aiRes = await callGeminiFast({
-          apiKey,
-          systemInstruction: sys,
-          prompt: isLite ? `${summaryPrompt}\n\n핵심 맛보기 JSON 작성.` : `${summaryPrompt}\n\n[요청] deepPsychAnalysis(2,500자+), deepSajuAnalysis(2,500자+), longTermRoadmap(1,800자+), top3FightReasons(3개), innerThoughts(실제 속마음), kakaoScripts(3개), forbiddenWords(4개)를 꽉 채운 정밀 JSON 작성.`,
-          schema: isLite ? LOVE_LITE_SCHEMA : LOVE_FULL_SCHEMA,
-          maxTokens: isLite ? 1800 : 14000,
-        });
+       let reading = {};
+        if (isLite) {
+          const aiRes = await callGeminiFast({
+            apiKey, systemInstruction: sys,
+            prompt: `${summaryPrompt}\n\n[요청] 무료 맛보기지만 소름 돋게 구체적으로 oneLineHook(450자+), coreConflictPreview(500자+), partnerMindHint(350자+), quickTip(250자+)을 총 1,500자 이상 채워 JSON 작성.`,
+            schema: LOVE_LITE_SCHEMA, maxTokens: 3600,
+          });
+          reading = JSON.parse(String(aiRes.text || "{}").replace(/^```json\s*/i, "").replace(/```$/g, "").trim());
+        } else {
+          const p1 = await callGeminiFast({
+            apiKey, systemInstruction: sys + " 반드시 Part 1 심리·갈등 분량을 공백 포함 5,500자 이상으로 아주 풍부하게 작성하세요.",
+            prompt: `${summaryPrompt}\n\n[Part 1 요청] executiveSummary(1,100자+), deepPsychAnalysis(2,800자+), top3FightReasons(각 600자+ 3개), innerThoughts, kakaoScripts(3개), forbiddenWords(4개) JSON 작성.`,
+            schema: LOVE_PART1_SCHEMA, maxTokens: 12288,
+          });
+          await new Promise((r) => setTimeout(r, 600));
+          const p2 = await callGeminiFast({
+            apiKey, systemInstruction: sys + " 반드시 Part 2 KASI 정밀 사주궁합 분량을 공백 포함 6,000자 이상으로 전문 명리학자 수준으로 깊이 있게 작성하세요.",
+            prompt: `${summaryPrompt}\n\n[Part 2 요청] sajuBadges(4~5개), deepSajuAnalysis(3,200자+ 일주/오행/합충/재물합/속궁합), sajuTimingAnalysis(1,800자+ 2026~2027 흐름), longTermRoadmap(1,600자+) JSON 작성.`,
+            schema: LOVE_PART2_SCHEMA, maxTokens: 12288,
+          });
+          const part1 = JSON.parse(String(p1.text || "{}").replace(/^```json\s*/i, "").replace(/```$/g, "").trim());
+          const part2 = JSON.parse(String(p2.text || "{}").replace(/^```json\s*/i, "").replace(/```$/g, "").trim());
+          reading = { ...part1, ...part2 };
+        }
 
-        const reading = JSON.parse(String(aiRes.text || "{}").replace(/^```json\s*/i, "").replace(/```$/g, "").trim());
-        const totalChars = isLite ? 500 : [reading.executiveSummary, reading.deepPsychAnalysis, reading.deepSajuAnalysis, reading.longTermRoadmap].filter(Boolean).join("").length;
-
+        const totalChars = isLite
+          ? [reading.oneLineHook, reading.coreConflictPreview, reading.partnerMindHint, reading.quickTip].filter(Boolean).join("").length
+          : [
+              reading.executiveSummary, reading.deepPsychAnalysis, reading.deepSajuAnalysis, reading.sajuTimingAnalysis, reading.longTermRoadmap,
+              ...(reading.top3FightReasons || []).map((f) => `${f.title}${f.cause}${f.solution}`),
+              ...(reading.kakaoScripts || []).map((k) => `${k.situation}${k.message}`),
+              ...(reading.forbiddenWords || []).map((w) => `${w.bad}${w.why}${w.better}`),
+            ].filter(Boolean).join("").length;
         const payload = {
           mode: isLite ? "lite" : "full",
           meta: {
