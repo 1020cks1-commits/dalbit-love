@@ -1,0 +1,614 @@
+import PDFDocument from "pdfkit";
+import "dotenv/config";
+import crypto from "crypto";
+import express from "express";
+import cookieParser from "cookie-parser";
+import jwt from "jsonwebtoken";
+import { createClient } from "@supabase/supabase-js";
+import path from "path";
+import { fileURLToPath } from "url";
+import { GoogleGenAI, Type } from "@google/genai";
+import { calculateFourPillars } from "manseryeok";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
+app.set("trust proxy", 1);
+app.use(express.json({ limit: "2mb" }));
+app.use(cookieParser());
+app.use("/images", express.static(path.join(__dirname, "images")));
+
+const PORT = process.env.PORT || 3000;
+const MODEL_CANDIDATES = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-hydrogen"];
+const JWT_SECRET = process.env.JWT_SECRET || "dalbit_love_secret_2026";
+const REQUIRE_CREDITS = process.env.REQUIRE_CREDITS !== "false";
+
+const loveJobs = new Map();
+setInterval(() => {
+  const now = Date.now();
+  for (const [id, job] of loveJobs.entries()) {
+    if (now - job.createdAt > 15 * 60 * 1000) loveJobs.delete(id);
+  }
+}, 5 * 60 * 1000);
+
+const supabase =
+  process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_KEY
+    ? createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY)
+    : null;
+
+app.get("/", (req, res) => res.sendFile(path.join(__dirname, "index.html")));
+app.get("/images/bg.png", (req, res) => res.sendFile(path.join(__dirname, "bg.png")));
+app.get("/images/hero.png", (req, res) => res.sendFile(path.join(__dirname, "hero.png")));
+
+app.get("/robots.txt", (req, res) => {
+  res.type("text/plain").send("User-agent: *\nAllow: /\n");
+});
+
+app.get("/terms", (req, res) => {
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.send(`<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>이용약관 | 달빛연애정원</title><style>body{font-family:-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif;max-width:780px;margin:30px auto;padding:20px;line-height:1.8;color:#1e293b;background:#f8fafc;}h1{font-size:22px;border-bottom:2px solid #4c1d95;padding-bottom:10px;}h3{margin-top:20px;font-size:15px;}p{font-size:14px;white-space:pre-line;}footer{margin-top:32px;padding-top:16px;border-top:1px solid #cbd5e1;font-size:12.5px;color:#475569;}</style></head><body>
+<h1>🌙 달빛연애정원 서비스 이용약관</h1>
+<h3>제1조 (목적)</h3><p>본 약관은 꽃길과비단길(이하 "회사")이 운영하는 온라인 연애 심리·궁합 분석 플랫폼 '달빛연애정원'(이하 "서비스")의 이용과 관련한 권리·의무 및 책임사항을 규정합니다.</p>
+<h3>제2조 (서비스 내용)</h3><p>회사는 MBTI 성격유형, 애착유형 심리 진단 및 한국천문연구원(KASI) 기반 만세력을 결합한 AI 교차 분석 리포트 및 대화 솔루션을 제공합니다. 본 서비스는 자기성찰 및 연애 참고용 엔터테인먼트 콘텐츠이며 의학적·심리치료적 진단이 아닙니다.</p>
+<h3>제3조 (콘텐츠 제공 및 배송 규정)</h3><p>모든 상품은 무형 디지털 콘텐츠(웹 리포트 및 PDF 다운로드)로 결제 즉시 온라인으로 제공되며 별도 배송비는 없습니다(0원).</p>
+<h3>제4조 (청약철회 및 환불 규정)</h3><p>1. 미사용 이용권은 결제일로부터 7일 이내 전액 환불됩니다. 유효기간은 결제일로부터 1년입니다.\n2. 디지털 콘텐츠 특성상 리포트 생성 및 열람이 개시된 이용권은 청약철회가 제한됩니다.\n3. 묶음 이용권 일부 사용 후 환불 시 사용한 횟수만큼 단건 정가(1,900원)를 공제한 잔액을 환불합니다.\n4. 문의처: 010-4964-1660 / 1020cks@naver.com</p>
+<footer>상호명: 꽃길과비단길 | 대표자: 최우현 | 사업자등록번호: 216-05-72098<br/>사업장 소재지: 서울특별시 중랑구 망우로74길 58, 2동 지층205호(망우동, 현대빌라)<br/>고객센터: 010-4964-1660 (1020cks@naver.com) | <a href="/">← 홈으로 돌아가기</a></footer>
+</body></html>`);
+});
+
+app.get("/privacy", (req, res) => {
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.send(`<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>개인정보처리방침 | 달빛연애정원</title><style>body{font-family:-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif;max-width:780px;margin:30px auto;padding:20px;line-height:1.8;color:#1e293b;background:#f8fafc;}h1{font-size:22px;border-bottom:2px solid #4c1d95;padding-bottom:10px;}h3{margin-top:20px;font-size:15px;}p{font-size:14px;white-space:pre-line;}footer{margin-top:32px;padding-top:16px;border-top:1px solid #cbd5e1;font-size:12.5px;color:#475569;}</style></head><body>
+<h1>🔒 달빛연애정원 개인정보처리방침</h1>
+<h3>제1조 (수집 항목 및 목적)</h3><p>회원 식별(카카오 ID, 닉네임), 커플 성향·사주 리포트 생성(이름·생년월일시·MBTI·문항 응답), 보관함 저장 및 결제 정산 목적으로 처리합니다.</p>
+<h3>제2조 (보유 및 파기)</h3><p>회원 탈퇴 요청 시 지체 없이 파기하며, 전자상거래법상 결제 및 계약 기록은 5년간 보관합니다. 보관함 내 기록은 이용자가 직접 삭제할 수 있습니다.</p>
+<h3>제3조 (보호책임자 및 문의처)</h3><p>상호명: 꽃길과비단길 / 책임자: 최우현 / 연락처: 010-4964-1660 / 이메일: 1020cks@naver.com</p>
+<footer>상호명: 꽃길과비단길 | 대표자: 최우현 | 사업자등록번호: 216-05-72098<br/>사업장 소재지: 서울특별시 중랑구 망우로74길 58, 2동 지층205호(망우동, 현대빌라)<br/><a href="/">← 홈으로 돌아가기</a></footer>
+</body></html>`);
+});
+
+async function getAuthUser(req) {
+  try {
+    const token = req.cookies?.dalbit_token;
+    if (!token || !supabase) return null;
+    const decoded = jwt.verify(token, JWT_SECRET);
+    const { data, error } = await supabase.from("love_users").select("id, kakao_id, nickname, credits, vault_unlocked, followup_credits").eq("id", decoded.userId).single();
+    return error || !data ? null : data;
+  } catch { return null; }
+}
+
+function getBaseUrl(req) {
+  const rawProto = req.headers["x-forwarded-proto"] || req.protocol || "https";
+  return `${String(rawProto).split(",")[0].trim()}://${req.get("host")}`;
+}
+
+function setAuthCookie(req, res, user) {
+  const token = jwt.sign({ userId: user.id, nickname: user.nickname }, JWT_SECRET, { expiresIn: "30d" });
+  const isHttps = req.secure || String(req.headers["x-forwarded-proto"] || "").includes("https");
+  res.cookie("dalbit_token", token, { httpOnly: true, sameSite: "lax", secure: isHttps, maxAge: 1000 * 60 * 60 * 24 * 30 });
+}
+
+app.get("/auth/kakao", (req, res) => {
+  const clientId = process.env.KAKAO_CLIENT_ID;
+  if (!clientId) return res.status(500).send("KAKAO_CLIENT_ID 미설정");
+  const redirectUri = `${getBaseUrl(req)}/auth/kakao/callback`;
+  res.redirect(`https://kauth.kakao.com/oauth/authorize?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code`);
+});
+
+app.get("/auth/kakao/callback", async (req, res) => {
+  try {
+    const { code, error } = req.query;
+    if (error || !code || !supabase) return res.redirect("/");
+    const bodyParams = new URLSearchParams({
+      grant_type: "authorization_code",
+      client_id: process.env.KAKAO_CLIENT_ID,
+      redirect_uri: `${getBaseUrl(req)}/auth/kakao/callback`,
+      code: String(code),
+    });
+    if (process.env.KAKAO_CLIENT_SECRET) bodyParams.append("client_secret", process.env.KAKAO_CLIENT_SECRET);
+    const tokenData = await (await fetch("https://kauth.kakao.com/oauth/token", {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded;charset=utf-8" }, body: bodyParams,
+    })).json();
+    if (!tokenData.access_token) return res.redirect("/");
+    const kakaoUser = await (await fetch("https://kapi.kakao.com/v2/user/me", {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
+    })).json();
+    const kakaoId = String(kakaoUser.id);
+    const nickname = kakaoUser.kakao_account?.profile?.nickname || kakaoUser.properties?.nickname || "달빛회원";
+    let { data: u } = await supabase.from("love_users").select("id, kakao_id, nickname, credits").eq("kakao_id", kakaoId).maybeSingle();
+    if (!u) {
+      const { data: created } = await supabase.from("love_users").insert({ kakao_id: kakaoId, nickname, credits: 0 }).select("id, kakao_id, nickname, credits").single();
+      u = created;
+    } else if (u.nickname !== nickname) {
+      await supabase.from("love_users").update({ nickname }).eq("id", u.id);
+      u.nickname = nickname;
+    }
+    if (u) setAuthCookie(req, res, u);
+    res.redirect("/");
+  } catch { res.redirect("/"); }
+});
+
+app.post("/auth/test-login", async (req, res) => {
+  try {
+    const { id, pw } = req.body || {};
+    const validId = process.env.REVIEW_ID || "pgtest01";
+    const validPw = process.env.REVIEW_PW || "StarGarden990!";
+    if (String(id || "").trim() !== validId || String(pw || "") !== validPw) {
+      return res.status(401).json({ error: "테스트 아이디 또는 비밀번호가 일치하지 않습니다." });
+    }
+    if (!supabase) return res.status(500).json({ error: "DB 미연결" });
+    const kakaoId = "9999990001";
+    let { data: u } = await supabase.from("love_users").select("id, kakao_id, nickname, credits").eq("kakao_id", kakaoId).maybeSingle();
+    if (!u) {
+      const { data: created } = await supabase.from("love_users").insert({ kakao_id: kakaoId, nickname: "PG심사테스터", credits: 0 }).select("id, kakao_id, nickname, credits").single();
+      u = created;
+    }
+    setAuthCookie(req, res, u);
+    res.json({ ok: true, user: u });
+  } catch { res.status(500).json({ error: "로그인 오류" }); }
+});
+
+app.get("/api/me", async (req, res) => res.json({ user: await getAuthUser(req) }));
+app.post("/auth/logout", (req, res) => { res.clearCookie("dalbit_token"); res.json({ ok: true }); });
+
+let fallbackVisits = 0;
+app.post("/api/visit", async (req, res) => {
+  try {
+    if (supabase) {
+      const { data } = await supabase.from("love_stats").select("count").eq("id", "visits").maybeSingle();
+      const nextCount = (data?.count ? Number(data.count) : 0) + 1;
+      await supabase.from("love_stats").upsert({ id: "visits", count: nextCount });
+      return res.json({ count: nextCount });
+    }
+  } catch {}
+  fallbackVisits += 1;
+  res.json({ count: fallbackVisits });
+});
+
+app.get("/api/history", async (req, res) => {
+  const user = await getAuthUser(req);
+  if (!user) return res.status(401).json({ error: "로그인이 필요합니다." });
+  if (!user.vault_unlocked) return res.status(403).json({ locked: true, error: "보관함은 이용권 2매로 영구 개방 후 이용 가능합니다." });
+  const { data, error } = await supabase.from("love_history").select("id, subject_name, summary, result_json, created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20);
+  if (error) return res.status(500).json({ error: "보관함 조회 실패" });
+  res.json({ items: data || [] });
+});
+
+app.post("/api/history/unlock", async (req, res) => {
+  const user = await getAuthUser(req);
+  if (!user) return res.status(401).json({ error: "로그인이 필요합니다." });
+  if (user.vault_unlocked) return res.json({ ok: true, vault_unlocked: true, credits: user.credits });
+  if (Number(user.credits || 0) < 2) return res.status(402).json({ error: "보관함 영구 개방에는 이용권 2매가 필요합니다." });
+  const nextCredits = Number(user.credits) - 2;
+  await supabase.from("love_users").update({ credits: nextCredits, vault_unlocked: true }).eq("id", user.id);
+  res.json({ ok: true, vault_unlocked: true, credits: nextCredits });
+});
+
+app.delete("/api/history/:id", async (req, res) => {
+  const user = await getAuthUser(req);
+  if (!user) return res.status(401).json({ error: "로그인이 필요합니다." });
+  await supabase.from("love_history").delete().eq("id", Number(req.params.id)).eq("user_id", user.id);
+  res.json({ ok: true });
+});
+
+const STEM_INFO = {
+  갑: { hanja: "甲", element: "목" }, 을: { hanja: "乙", element: "목" },
+  병: { hanja: "丙", element: "화" }, 정: { hanja: "丁", element: "화" },
+  무: { hanja: "戊", element: "토" }, 기: { hanja: "己", element: "토" },
+  경: { hanja: "庚", element: "금" }, 신: { hanja: "辛", element: "금" },
+  임: { hanja: "壬", element: "수" }, 계: { hanja: "癸", element: "수" },
+};
+const BRANCH_INFO = {
+  자: { hanja: "子", element: "수" }, 축: { hanja: "丑", element: "토" },
+  인: { hanja: "寅", element: "목" }, 묘: { hanja: "卯", element: "목" },
+  진: { hanja: "辰", element: "토" }, 사: { hanja: "巳", element: "화" },
+  오: { hanja: "午", element: "화" }, 미: { hanja: "未", element: "토" },
+  신: { hanja: "申", element: "금" }, 유: { hanja: "酉", element: "금" },
+  술: { hanja: "戌", element: "토" }, 해: { hanja: "亥", element: "수" },
+};
+
+function parsePillar(kor) {
+  if (!kor || kor.length < 2) return null;
+  const s = kor[0], b = kor[1];
+  const sI = STEM_INFO[s] || { hanja: "?", element: "토" };
+  const bI = BRANCH_INFO[b] || { hanja: "?", element: "토" };
+  return { korean: kor, hanja: `${sI.hanja}${bI.hanja}`, stem: { korean: s, ...sI }, branch: { korean: b, ...bI } };
+}
+
+function buildChart(input) {
+  const raw = calculateFourPillars({
+    year: Number(input.year), month: Number(input.month), day: Number(input.day),
+    hour: input.unknownTime ? 12 : Number(input.hour ?? 12), minute: input.unknownTime ? 0 : Number(input.minute ?? 0),
+    isLunar: Boolean(input.isLunar), isLeapMonth: Boolean(input.isLunar && input.isLeapMonth),
+    gender: input.gender === "male" ? "male" : "female", dayBoundary: "midnight",
+    ...(input.unknownTime ? {} : { trueSolarTime: { longitude: 127.5, applyEquationOfTime: true, applyHistoricalDst: true } }),
+  });
+  const o = raw.toObject();
+  const pillars = { year: parsePillar(o.year), month: parsePillar(o.month), day: parsePillar(o.day), hour: input.unknownTime ? null : parsePillar(o.hour) };
+  const counts = { 목: 0, 화: 0, 토: 0, 금: 0, 수: 0 };
+  [pillars.year, pillars.month, pillars.day, pillars.hour].filter(Boolean).forEach((p) => {
+    counts[p.stem.element] = (counts[p.stem.element] || 0) + 1;
+    counts[p.branch.element] = (counts[p.branch.element] || 0) + 1;
+  });
+  const total = Object.values(counts).reduce((a, b) => a + b, 0) || 1;
+  const distribution = Object.entries(counts).map(([name, count]) => ({ name, count, percent: Math.round((count / total) * 100) }));
+  return { pillars, counts, distribution, voidBranches: raw.voidBranches || [], relations: raw.relations || {} };
+}
+
+function computeAttachment(answers) {
+  const score = { anxious: 0, avoidant: 0, secure: 0 };
+  (Array.isArray(answers) ? answers : []).forEach((a) => {
+    if (score[a] !== undefined) score[a] += 1;
+  });
+  let type = "안정형";
+  if (score.anxious >= 2 && score.avoidant >= 2) type = "혼란형(불안+회피)";
+  else if (score.anxious >= score.avoidant && score.anxious >= score.secure) type = "불안형";
+  else if (score.avoidant >= score.anxious && score.avoidant >= score.secure) type = "회피형";
+  return { type, score };
+}
+
+const LOVE_LITE_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    coupleTitle: { type: Type.STRING },
+    chemistryScore: { type: Type.INTEGER },
+    oneLineHook: { type: Type.STRING },
+    coreConflictPreview: { type: Type.STRING },
+    quickTip: { type: Type.STRING },
+  },
+  required: ["coupleTitle", "chemistryScore", "oneLineHook", "coreConflictPreview", "quickTip"],
+};
+
+const LOVE_FULL_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    coupleTitle: { type: Type.STRING },
+    chemistryScore: { type: Type.INTEGER },
+    keywords: { type: Type.ARRAY, items: { type: Type.STRING } },
+    executiveSummary: { type: Type.STRING },
+    top3FightReasons: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: { title: { type: Type.STRING }, cause: { type: Type.STRING }, solution: { type: Type.STRING } },
+        required: ["title", "cause", "solution"],
+      },
+    },
+    innerThoughts: {
+      type: Type.OBJECT,
+      properties: {
+        personA: { type: Type.OBJECT, properties: { surface: { type: Type.STRING }, realHeart: { type: Type.STRING } }, required: ["surface", "realHeart"] },
+        personB: { type: Type.OBJECT, properties: { surface: { type: Type.STRING }, realHeart: { type: Type.STRING } }, required: ["surface", "realHeart"] },
+      },
+      required: ["personA", "personB"],
+    },
+    kakaoScripts: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: { situation: { type: Type.STRING }, message: { type: Type.STRING } },
+        required: ["situation", "message"],
+      },
+    },
+    forbiddenWords: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: { bad: { type: Type.STRING }, why: { type: Type.STRING }, better: { type: Type.STRING } },
+        required: ["bad", "why", "better"],
+      },
+    },
+    deepPsychAnalysis: { type: Type.STRING },
+    deepSajuAnalysis: { type: Type.STRING },
+    longTermRoadmap: { type: Type.STRING },
+  },
+  required: ["coupleTitle", "chemistryScore", "keywords", "executiveSummary", "top3FightReasons", "innerThoughts", "kakaoScripts", "forbiddenWords", "deepPsychAnalysis", "deepSajuAnalysis", "longTermRoadmap"],
+};
+
+async function callGeminiFast({ apiKey, systemInstruction, prompt, schema, maxTokens }) {
+  const ai = new GoogleGenAI({ apiKey });
+  for (const model of MODEL_CANDIDATES) {
+    for (let r = 0; r < 2; r++) {
+      try {
+        const res = await ai.models.generateContent({
+          model, contents: prompt,
+          config: { systemInstruction, temperature: 0.78, maxOutputTokens: maxTokens, httpOptions: { timeout: 60000 }, ...(schema ? { responseMimeType: "application/json", responseSchema: schema } : {}) },
+        });
+        return { text: res.text, model };
+      } catch (e) {
+        if ((e?.message || "").includes("404")) break;
+        await new Promise((res2) => setTimeout(res2, 2000));
+      }
+    }
+  }
+  throw new Error("AI 분석 지연. 잠시 후 다시 시도해주세요.");
+}
+
+app.post("/api/love", async (req, res) => {
+  try {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) return res.status(500).json({ error: "GEMINI_API_KEY 미설정" });
+    const authUser = await getAuthUser(req);
+    const body = req.body || {};
+    const isLite = body.mode === "lite";
+
+    if (!isLite && !authUser) return res.status(401).json({ error: "정밀 커플 리포트는 로그인 후 이용 가능합니다." });
+    if (!isLite && REQUIRE_CREDITS && Number(authUser.credits || 0) <= 0) return res.status(402).json({ error: "보유한 이용권이 부족합니다." });
+
+    let chartA, chartB;
+    try {
+      chartA = buildChart(body.personA);
+      chartB = buildChart(body.personB);
+    } catch { return res.status(400).json({ error: "생년월일 정보를 확인해주세요." }); }
+
+    const attachA = computeAttachment(body.quizA);
+    const attachB = { type: body.partnerAttach || "미상(추정 필요)" };
+    const summaryPrompt = `
+[궁금한 주제] ${body.focusTopic || "전체 연애 심리·궁합"}
+[추가 고민] ${body.customQuestion || "없음"}
+[나(A): ${body.personA.name || "나"} / ${body.personA.gender === "male" ? "남" : "여"} / MBTI: ${body.personA.mbti || "미상"} / 애착유형(5문항 진단): ${attachA.type}]
+- 사주 원국: ${chartA.pillars.year?.korean} ${chartA.pillars.month?.korean} ${chartA.pillars.day?.korean} ${chartA.pillars.hour?.korean || "시주미상"} (일간 ${chartA.pillars.day?.stem?.korean}/${chartA.pillars.day?.stem?.element}, 오행 ${JSON.stringify(chartA.counts)})
+[상대(B): ${body.personB.name || "상대방"} / ${body.personB.gender === "male" ? "남" : "여"} / MBTI: ${body.personB.mbti || "미상"} / 추정 성향: ${attachB.type}]
+- 사주 원국: ${chartB.pillars.year?.korean} ${chartB.pillars.month?.korean} ${chartB.pillars.day?.korean} ${chartB.pillars.hour?.korean || "시주미상"} (일간 ${chartB.pillars.day?.stem?.korean}/${chartB.pillars.day?.stem?.element}, 오행 ${JSON.stringify(chartB.counts)})`;
+
+    const jobId = crypto.randomUUID();
+    loveJobs.set(jobId, { status: "processing", createdAt: Date.now() });
+
+    (async () => {
+      try {
+        const sys = isLite
+          ? "당신은 연애심리학자이자 명리학 대가 '달빛연애정원'입니다. MBTI, 애착유형, 사주 기질을 교차 분석해 소름 돋게 정확한 무료 맛보기 진단을 작성하세요. 마크다운(**) 금지."
+          : "당신은 연애심리학(MBTI·애착이론)과 KASI 명리학 대가 '달빛연애정원'입니다. 두 사람의 행동 패턴과 사주 원국을 교차 분석해 소름 돋게 구체적이고 현실적인 8,000자 이상의 심층 연애 사용설명서를 작성하세요. 마크다운(**) 기호는 절대 쓰지 마세요.";
+
+        const aiRes = await callGeminiFast({
+          apiKey,
+          systemInstruction: sys,
+          prompt: isLite ? `${summaryPrompt}\n\n핵심 맛보기 JSON 작성.` : `${summaryPrompt}\n\n[요청] deepPsychAnalysis(2,500자+), deepSajuAnalysis(2,500자+), longTermRoadmap(1,800자+), top3FightReasons(3개), innerThoughts(실제 속마음), kakaoScripts(3개), forbiddenWords(4개)를 꽉 채운 정밀 JSON 작성.`,
+          schema: isLite ? LOVE_LITE_SCHEMA : LOVE_FULL_SCHEMA,
+          maxTokens: isLite ? 1800 : 14000,
+        });
+
+        const reading = JSON.parse(String(aiRes.text || "{}").replace(/^```json\s*/i, "").replace(/```$/g, "").trim());
+        const totalChars = isLite ? 500 : [reading.executiveSummary, reading.deepPsychAnalysis, reading.deepSajuAnalysis, reading.longTermRoadmap].filter(Boolean).join("").length;
+
+        const payload = {
+          mode: isLite ? "lite" : "full",
+          meta: {
+            nameA: body.personA.name || "나", mbtiA: body.personA.mbti || "미상", attachA: attachA.type,
+            nameB: body.personB.name || "상대방", mbtiB: body.personB.mbti || "미상", attachB: attachB.type,
+            focusTopic: body.focusTopic || "커플 3중 교차 분석", totalChars,
+          },
+          chartA, chartB, reading,
+        };
+
+        if (authUser && supabase) {
+          await supabase.from("love_history").insert({
+            user_id: authUser.id,
+            subject_name: `${payload.meta.nameA} ♥ ${payload.meta.nameB} (${payload.meta.mbtiA}·${payload.meta.mbtiB})`,
+            summary: `${payload.meta.attachA} · 케미 ${reading.chemistryScore || 88}점`,
+            result_json: payload,
+          });
+          if (!isLite && REQUIRE_CREDITS) {
+            await supabase.from("love_users").update({ credits: Number(authUser.credits) - 1 }).eq("id", authUser.id);
+          }
+        }
+        loveJobs.set(jobId, { status: "done", result: payload, createdAt: Date.now() });
+      } catch (e) {
+        loveJobs.set(jobId, { status: "error", error: e?.message || "분석 실패", createdAt: Date.now() });
+      }
+    })();
+
+    res.json({ jobId });
+  } catch (e) { res.status(500).json({ error: e?.message }); }
+});
+
+app.get("/api/love/status/:jobId", async (req, res) => {
+  const job = loveJobs.get(req.params.jobId);
+  if (!job) return res.status(404).json({ status: "error", error: "작업 시간이 초과되었습니다." });
+  if (job.status === "done") {
+    loveJobs.delete(req.params.jobId);
+    if (job.result?.mode !== "lite" && supabase) {
+      const authUser = await getAuthUser(req);
+      if (authUser) await supabase.from("love_users").update({ followup_credits: Number(authUser.followup_credits || 0) + 1 }).eq("id", authUser.id);
+    }
+    return res.json({ status: "done", data: job.result });
+  }
+  if (job.status === "error") { loveJobs.delete(req.params.jobId); return res.json({ status: "error", error: job.error }); }
+  res.json({ status: "processing" });
+});
+
+app.post("/api/love/followup", async (req, res) => {
+  try {
+    const user = await getAuthUser(req);
+    if (!user) return res.status(401).json({ error: "로그인 후 이용 가능합니다." });
+    if (Number(user.followup_credits || 0) <= 0) return res.status(402).json({ needUnlock: true, error: "무료 추가 질문 1회를 모두 사용하셨습니다." });
+    const { contextSummary, question } = req.body || {};
+    if (!String(question || "").trim()) return res.status(400).json({ error: "질문을 입력해주세요." });
+    const aiRes = await callGeminiFast({
+      apiKey: process.env.GEMINI_API_KEY,
+      systemInstruction: "당신은 커플 연애심리·명리 상담가 '달빛연애정원'입니다. 상대방 속마음과 실제 대처법을 4~6문장으로 명쾌하게 답해주세요.",
+      prompt: `[커플 요약]\n${contextSummary}\n\n[질문]\n${question}`, schema: null, maxTokens: 1024,
+    });
+    const nextF = Math.max(0, Number(user.followup_credits || 0) - 1);
+    if (supabase) await supabase.from("love_users").update({ followup_credits: nextF }).eq("id", user.id);
+    res.json({ answer: String(aiRes.text || "").replace(/\*\*/g, ""), followup_credits: nextF });
+  } catch { res.status(500).json({ error: "잠시 후 다시 시도해주세요." }); }
+});
+
+app.post("/api/love/followup/unlock", async (req, res) => {
+  const user = await getAuthUser(req);
+  if (!user) return res.status(401).json({ error: "로그인 후 이용 가능합니다." });
+  if (Number(user.credits || 0) < 1) return res.status(402).json({ error: "보유 이용권이 부족합니다." });
+  const nextCredits = Number(user.credits) - 1;
+  const nextF = Number(user.followup_credits || 0) + 2;
+  await supabase.from("love_users").update({ credits: nextCredits, followup_credits: nextF }).eq("id", user.id);
+  res.json({ ok: true, credits: nextCredits, followup_credits: nextF });
+});
+
+app.post("/api/report/unlock", async (req, res) => {
+  const user = await getAuthUser(req);
+  if (!user) return res.status(401).json({ error: "로그인 후 이용 가능합니다." });
+  if (Number(user.credits || 0) < 1) return res.status(402).json({ error: "PDF 소장에는 이용권 1매가 필요합니다." });
+  const nextCredits = Number(user.credits) - 1;
+  await supabase.from("love_users").update({ credits: nextCredits }).eq("id", user.id);
+  res.json({ ok: true, credits: nextCredits });
+});
+
+const reportDownloads = new Map();
+async function ensureKoreanFonts() {
+  const fs = await import("node:fs/promises");
+  const regPath = "/tmp/NanumGothic-Regular.ttf", boldPath = "/tmp/NanumGothic-Bold.ttf";
+  const fetchIf = async (p, u) => {
+    try { const st = await fs.stat(p); if (st.size > 100000) return; } catch {}
+    const r = await fetch(u);
+    if (!r.ok) throw new Error("폰트 오류");
+    await fs.writeFile(p, Buffer.from(await r.arrayBuffer()));
+  };
+  await Promise.all([
+    fetchIf(regPath, "https://github.com/google/fonts/raw/main/ofl/nanumgothic/NanumGothic-Regular.ttf"),
+    fetchIf(boldPath, "https://github.com/google/fonts/raw/main/ofl/nanumgothic/NanumGothic-Bold.ttf"),
+  ]);
+  return { regPath, boldPath };
+}
+const cleanPdfText = (s) => String(s || "").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "").trim();
+
+app.post("/api/report/prepare", async (req, res) => {
+  try {
+    const { name = "커플", title = "달빛연애정원 리포트", sections = [] } = req.body || {};
+    const { regPath, boldPath } = await ensureKoreanFonts();
+    const pdfBuffer = await new Promise((resolve, reject) => {
+      const doc = new PDFDocument({ size: "A4", margin: 48, bufferPages: true });
+      const chunks = [];
+      doc.on("data", (c) => chunks.push(c));
+      doc.on("end", () => resolve(Buffer.concat(chunks)));
+      doc.on("error", reject);
+      doc.registerFont("KR", regPath); doc.registerFont("KR-Bold", boldPath);
+      doc.font("KR-Bold").fontSize(11).fillColor("#6d28d9").text("달빛연애정원 · MBTI × 애착유형 × 사주 3중 교차 리포트");
+      doc.moveDown(0.3);
+      doc.font("KR-Bold").fontSize(18).fillColor("#111827").text(cleanPdfText(title), { lineGap: 4 });
+      doc.moveDown(0.4);
+      doc.moveTo(48, doc.y).lineTo(doc.page.width - 48, doc.y).strokeColor("#7c3aed").lineWidth(1.2).stroke();
+      doc.moveDown(1);
+      for (const sec of sections) {
+        const txt = cleanPdfText(sec?.text);
+        if (!txt) continue;
+        if (doc.y > doc.page.height - 130) doc.addPage();
+        doc.font("KR-Bold").fontSize(13).fillColor("#5b21b6").text(cleanPdfText(sec?.heading), { lineGap: 3 });
+        doc.moveDown(0.3);
+        doc.font("KR").fontSize(10.5).fillColor("#1f2937").text(txt, { lineGap: 5 });
+        doc.moveDown(1.1);
+      }
+      const range = doc.bufferedPageRange();
+      for (let i = 0; i < range.count; i++) {
+        doc.switchToPage(i);
+        doc.font("KR").fontSize(9).fillColor("#6b7280").text(`- ${i + 1} / ${range.count} -`, 48, doc.page.height - 34, { width: doc.page.width - 96, align: "center", lineBreak: false });
+      }
+      doc.end();
+    });
+    const id = crypto.randomUUID();
+    reportDownloads.set(id, { pdfBuffer, name: String(name).replace(/[\\/:*?"<>|]/g, ""), createdAt: Date.now() });
+    res.json({ downloadUrl: `/api/report/download/${id}` });
+  } catch { res.status(500).json({ error: "PDF 생성 오류" }); }
+});
+
+app.get("/api/report/download/:id", (req, res) => {
+  const item = reportDownloads.get(req.params.id);
+  if (!item) return res.status(404).send("만료된 링크입니다.");
+  const encoded = encodeURIComponent(`달빛연애정원_${item.name}_커플설명서.pdf`);
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader("Content-Disposition", `attachment; filename="dalbit_report.pdf"; filename*=UTF-8''${encoded}`);
+  res.send(item.pdfBuffer);
+});
+
+const PRICE_MAP = { 1: 1900, 3: 4900, 5: 7900 };
+app.post("/api/payment/complete", async (req, res) => {
+  try {
+    const user = await getAuthUser(req);
+    if (!user) return res.status(401).json({ error: "로그인 후 이용해 주세요." });
+    const { paymentId, amount } = req.body || {};
+    const addCredits = Number(amount), expectedPrice = PRICE_MAP[addCredits];
+    if (!paymentId || !expectedPrice) return res.status(400).json({ error: "잘못된 결제 요청입니다." });
+    const secret = process.env.PORTONE_API_SECRET;
+    if (!secret) return res.status(500).json({ error: "PORTONE_API_SECRET 미설정" });
+    const pRes = await fetch(`https://api.portone.io/payments/${encodeURIComponent(String(paymentId))}`, { headers: { Authorization: `PortOne ${secret}` } });
+    const payment = await pRes.json();
+    if (!pRes.ok || payment.status !== "PAID" || Number(payment.amount?.total) !== expectedPrice) return res.status(400).json({ error: "결제 검증 실패" });
+    const isTest = payment.channel?.type === "TEST";
+    if (isTest && String(user.kakao_id) !== "9999990001") return res.status(403).json({ error: "심사용 테스트 모드입니다." });
+    const { data: dup } = await supabase.from("love_payments").select("id").eq("order_id", String(paymentId)).maybeSingle();
+    if (dup) return res.json({ ok: true, credits: user.credits });
+    await supabase.from("love_payments").insert({ user_id: user.id, order_id: String(paymentId), amount: expectedPrice, credits_added: addCredits, product_name: `${addCredits}이용권`, method: payment.method?.provider || "간편결제/카드", status: isTest ? "test" : "paid" });
+    const nextCredits = Number(user.credits || 0) + addCredits;
+    await supabase.from("love_users").update({ credits: nextCredits }).eq("id", user.id);
+    res.json({ ok: true, credits: nextCredits });
+  } catch { res.status(500).json({ error: "결제 검증 오류" }); }
+});
+
+function maskNickname(name) {
+  const s = String(name || "달빛회원").trim();
+  if (s.length <= 1) return s + "*";
+  if (s.length === 2) return s[0] + "*";
+  return s[0] + "*".repeat(Math.min(4, s.length - 2)) + s[s.length - 1];
+}
+
+app.get("/api/reviews", async (req, res) => {
+  if (!supabase) return res.json({ reviews: [], avgRating: 0, totalCount: 0 });
+  const { data } = await supabase.from("love_reviews").select("id, nickname, rating, product_name, content, created_at").order("created_at", { ascending: false }).limit(30);
+  const list = (data || []).map((r) => ({ ...r, nickname: maskNickname(r.nickname) }));
+  const avg = list.length ? Number((list.reduce((s, r) => s + Number(r.rating || 5), 0) / list.length).toFixed(1)) : 0;
+  res.json({ reviews: list, avgRating: avg, totalCount: list.length });
+});
+
+app.post("/api/reviews", async (req, res) => {
+  const user = await getAuthUser(req);
+  if (!user) return res.status(401).json({ error: "로그인 후 작성 가능합니다." });
+  const rating = Math.min(5, Math.max(1, Number(req.body?.rating || 5)));
+  const product_name = String(req.body?.product_name || "커플 3중 분석").slice(0, 30);
+  const content = String(req.body?.content || "").trim();
+  if (content.length < 5) return res.status(400).json({ error: "후기는 5자 이상 작성해주세요." });
+  const { data, error } = await supabase.from("love_reviews").insert({ user_id: user.id, nickname: user.nickname || "달빛회원", rating, product_name, content }).select("id, nickname, rating, product_name, content, created_at").single();
+  if (error) return res.status(500).json({ error: "후기 저장 실패" });
+  res.json({ review: { ...data, nickname: maskNickname(data.nickname) } });
+});
+
+function checkAdmin(req, res) {
+  const pin = req.headers["x-admin-pin"] || req.query.pin || req.body?.adminPin;
+  if (String(pin) !== String(process.env.ADMIN_PIN || "9900")) { res.status(403).json({ error: "관리자 PIN 오류" }); return false; }
+  return true;
+}
+
+app.get("/api/admin/dashboard", async (req, res) => {
+  if (!checkAdmin(req, res)) return;
+  const [{ data: users }, { data: history }, { data: stats }, { data: payments }] = await Promise.all([
+    supabase.from("love_users").select("id, kakao_id, nickname, credits, created_at").order("created_at", { ascending: false }).limit(300),
+    supabase.from("love_history").select("id, user_id, subject_name, summary, created_at").order("created_at", { ascending: false }).limit(50),
+    supabase.from("love_stats").select("count").eq("id", "visits").maybeSingle(),
+    supabase.from("love_payments").select("id, user_id, amount, credits_added, product_name, method, status, created_at").order("created_at", { ascending: false }).limit(300),
+  ]);
+  res.json({ visits: stats?.count || fallbackVisits, users: users || [], history: history || [], payments: payments || [] });
+});
+
+app.get("/api/admin/users/:id/detail", async (req, res) => {
+  if (!checkAdmin(req, res)) return;
+  const userId = Number(req.params.id);
+  const [{ data: user }, { data: payments }, { data: history }] = await Promise.all([
+    supabase.from("love_users").select("id, kakao_id, nickname, credits, created_at").eq("id", userId).maybeSingle(),
+    supabase.from("love_payments").select("id, order_id, amount, credits_added, product_name, method, status, created_at").eq("user_id", userId).order("created_at", { ascending: false }),
+    supabase.from("love_history").select("id, subject_name, summary, created_at").eq("user_id", userId).order("created_at", { ascending: false }),
+  ]);
+  if (!user) return res.status(404).json({ error: "회원 없음" });
+  res.json({ user, payments: payments || [], history: history || [] });
+});
+
+app.post("/api/admin/users/:id/credits", async (req, res) => {
+  if (!checkAdmin(req, res)) return;
+  const userId = Number(req.params.id), delta = Number(req.body.delta || 0);
+  const { data: u } = await supabase.from("love_users").select("credits").eq("id", userId).single();
+  if (!u) return res.status(404).json({ error: "회원 없음" });
+  const nextCredits = Math.max(0, Number(u.credits || 0) + delta);
+  await supabase.from("love_users").update({ credits: nextCredits }).eq("id", userId);
+  res.json({ credits: nextCredits });
+});
+
+app.listen(PORT, "0.0.0.0", () => console.log(`🌙 달빛연애정원 서버 실행: http://0.0.0.0:${PORT}`));
