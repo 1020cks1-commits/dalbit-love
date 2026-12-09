@@ -93,7 +93,26 @@
           </div>
         </div>
       </section>
-
+<!-- Slide Rel: 두 분의 관계 -->
+      <section id="slideRel" class="glass wizard-card hidden">
+        <div class="progress-wrap">
+          <div class="progress-top"><span>STEP 1 / 5 · 현재 관계</span><span>20%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:20%;"></div></div>
+        </div>
+        <div class="slide-body">
+          <h2 class="serif slide-title">두 분의 관계는<br/>어떻게 되시나요?</h2>
+          <p class="slide-sub">현재 관계에 딱 맞춰서 질문과 풀이가 달라집니다</p>
+          <div class="choice-list" id="relChoices">
+            <button type="button" class="choice-btn" data-rel="짝사랑 중"><span>💗 짝사랑 중이에요</span><span>›</span></button>
+            <button type="button" class="choice-btn" data-rel="썸 타는 사이"><span>🌸 썸 타는 사이예요</span><span>›</span></button>
+            <button type="button" class="choice-btn" data-rel="연애 중"><span>💑 연애 중이에요</span><span>›</span></button>
+            <button type="button" class="choice-btn" data-rel="결혼 준비 중"><span>💍 결혼 준비 중이에요</span><span>›</span></button>
+            <button type="button" class="choice-btn" data-rel="부부 사이"><span>🏡 부부 사이예요</span><span>›</span></button>
+            <button type="button" class="choice-btn" data-rel="헤어진 사이(재회 고민)"><span>🥀 지금은 헤어진 사이예요</span><span>›</span></button>
+          </div>
+          <div class="nav-btns"><button type="button" class="btn" onclick="goSlide(0)">← 처음으로</button></div>
+        </div>
+      </section>
       <!-- Slide 1: 무엇이 궁금한지 -->
       <section id="slide1" class="glass wizard-card hidden">
         <div class="progress-wrap">
@@ -390,14 +409,61 @@
     function hideAll() { ["wizardSection","loadingSection","liteSection","resultSection","chargeSection","historySection","adminSection"].forEach(id=>el(id).classList.add("hidden")); }
     function showHome() { hideAll(); el("wizardSection").classList.remove("hidden"); el("reviewsCard").classList.remove("hidden"); goSlide(0); }
     el("homeBrandBtn").onclick = showHome;
-    function goSlide(n) { [0,1,2,3,4].forEach(i => el("slide"+i).classList.toggle("hidden", i!==n)); el("reviewsCard").classList.toggle("hidden", n!==0); if(n===3) renderQuiz(0); scrollTo({top:0,behavior:"smooth"}); }
-    el("startBtn").onclick = () => goSlide(1);
-
-    document.querySelectorAll("#topicChoices .choice-btn").forEach(b => b.onclick = () => {
-      st.topic = b.dataset.topic;
-      document.querySelectorAll("#topicChoices .choice-btn").forEach(x=>x.classList.remove("active"));
-      b.classList.add("active");
-      setTimeout(() => goSlide(2), 180);
+   st.relationStatus = "연애 중";
+    const TOPICS_BY_REL = {
+      "짝사랑 중": [
+        "상대가 나를 어떻게 생각하는지 진짜 속마음",
+        "짝사랑 성공 확률 & 먼저 다가가는 카톡 타이밍",
+        "상대의 연애 성향(MBTI·애착)과 호감 포인트",
+        "타고난 사주 궁합 & 연인으로 발전할 가능성",
+      ],
+      "썸 타는 사이": [
+        "상대가 썸에서 멈추는 이유 & 진짜 속마음",
+        "밀당·연락 온도차 줄이고 사귀는 결정적 멘트",
+        "우리 둘 성격·애착유형이 만났을 때 예상 갈등",
+        "사주 궁합과 고백 타이밍 · 장기 연애 가능성",
+      ],
+      "헤어진 사이(재회 고민)": [
+        "우리가 헤어진 진짜 결정적 이유와 상대 심리",
+        "상대방이 지금 나를 어떻게 생각하고 있는지 속마음",
+        "재회 확률 & 먼저 연락할 때 쓰는 실제 카톡 대본",
+        "다시 만나면 같은 이유로 안 싸울 사주·심리 궁합",
+      ],
+    };
+    const DEFAULT_TOPICS = [
+      "우리가 맨날 똑같은 이유로 싸우는 진짜 이유",
+      "상대가 침묵·회피할 때 진짜 속마음",
+      "싸웠을 때 10초 만에 푸는 카톡 화해 대본",
+      "장기 연애·결혼까지 현실 궁합 & 미래",
+    ];
+    function renderTopicsForRel() {
+      const list = TOPICS_BY_REL[st.relationStatus] || DEFAULT_TOPICS;
+      st.topic = list[0];
+      el("topicChoices").innerHTML = list.map((t) => `<button type="button" class="choice-btn" data-topic="${esc(t)}"><span>✨ ${esc(t)}</span><span>›</span></button>`).join("");
+      el("topicChoices").querySelectorAll(".choice-btn").forEach((b) => {
+        b.onclick = () => {
+          st.topic = b.dataset.topic;
+          el("topicChoices").querySelectorAll(".choice-btn").forEach((x) => x.classList.remove("active"));
+          b.classList.add("active");
+          setTimeout(() => goSlide(2), 180);
+        };
+      });
+    }
+    function goSlide(n) {
+      ["0","Rel","1","2","3","4"].forEach((i) => el("slide"+i).classList.toggle("hidden", String(i)!==String(n)));
+      el("reviewsCard").classList.toggle("hidden", String(n)!=="0");
+      if (String(n)==="1") renderTopicsForRel();
+      if (String(n)==="3") renderQuiz(0);
+      scrollTo({top:0,behavior:"smooth"});
+    }
+    el("startBtn").onclick = () => goSlide("Rel");
+    document.querySelectorAll("#relChoices .choice-btn").forEach((b) => {
+      b.onclick = () => {
+        st.relationStatus = b.dataset.rel;
+        document.querySelectorAll("#relChoices .choice-btn").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        setTimeout(() => goSlide(1), 180);
+      };
     });
 
     const MBTIS = ["ISTJ","ISFJ","INFJ","INTJ","ISTP","ISFP","INFP","INTP","ESTP","ESFP","ENFP","ENTP","ESTJ","ESFJ","ENFJ","ENTJ"];
@@ -438,7 +504,7 @@
       sTimer = setInterval(()=>{ sec++; el("loadSec").textContent = `경과 시간: ${sec}초`; }, 1000);
       try {
         const body = {
-          mode, focusTopic: st.topic, customQuestion: el("customQInput").value.trim(), quizA: st.quiz, partnerAttach: st.partnerAttach,
+          mode,relationStatus: st.relationStatus, focusTopic: st.topic, customQuestion: el("customQInput").value.trim(), quizA: st.quiz, partnerAttach: st.partnerAttach,
           personA: { name:el("nameA").value.trim()||"나", gender:st.A.gender, mbti:st.A.mbti, isLunar:st.A.lunar, year:el("yA").value, month:el("mA").value, day:el("dA").value, hour:el("hA").value, unknownTime:el("unkA").checked },
           personB: { name:el("nameB").value.trim()||"상대방", gender:st.B.gender, mbti:st.B.mbti, isLunar:st.B.lunar, year:el("yB").value, month:el("mB").value, day:el("dB").value, hour:el("hB").value, unknownTime:el("unkB").checked },
         };
