@@ -82,15 +82,21 @@
 
     <main id="wizardSection">
       <!-- Slide 0: Hero -->
+     <!-- Slide 0: Video Hero -->
       <section id="slide0" class="glass wizard-card">
-        <div class="hero-banner">
-          <img src="/images/hero.png" alt="달빛연애정원" />
-          <div class="hero-grad">
-            <span style="font-size:.76rem;color:var(--gold);letter-spacing:.12em;margin-bottom:6px;">3중 교차 연애 심리 리포트</span>
-            <h1 class="serif" style="font-size:1.55rem;line-height:1.35;margin-bottom:8px;">우리는 왜 같은 문제로<br/>반복해서 싸울까?</h1>
-            <p style="font-size:.84rem;color:var(--muted);margin-bottom:16px;">MBTI · 애착유형 5문항 · 사주 오행으로 푸는 우리만의 연애 사용설명서</p>
-            <button type="button" id="startBtn" class="btn btn-gold" style="width:100%;justify-content:center;padding:14px;font-size:1rem;">🌙 우리 연애 분석 시작하기 →</button>
-          </div>
+        <div style="position:relative;width:100%;background:#070514;overflow:hidden;">
+          <video id="heroVideo" src="/images/hero.mp4" poster="/images/hero.png" autoplay muted loop playsinline preload="auto" style="width:100%;max-height:560px;object-fit:contain;display:block;margin:0 auto;"></video>
+          <button type="button" id="heroSoundBtn" class="btn" style="position:absolute;top:12px;right:12px;background:rgba(7,5,20,0.68);backdrop-filter:blur(8px);font-size:.74rem;padding:6px 11px;">🔇 소리 켜기</button>
+        </div>
+        <div style="padding:24px 20px 26px;text-align:center;background:linear-gradient(180deg,rgba(14,10,32,0.96),rgba(10,7,24,0.98));">
+          <div style="font-size:.82rem;color:var(--muted);margin-bottom:8px;">세 가지 데이터로 알아보는 우리 관계</div>
+          <h1 class="serif" style="font-size:clamp(1.28rem,4.8vw,1.62rem);line-height:1.35;margin-bottom:10px;color:#fff;">
+            사랑하는데, <span style="color:#f9a8d4;">우리는 왜</span> 자꾸 엇갈릴까?
+          </h1>
+          <div style="font-size:.84rem;color:var(--muted);margin-bottom:4px;">MBTI · 애착유형 · 사주로 풀어보는</div>
+          <div class="serif" style="font-size:1.14rem;font-weight:700;color:#fde68a;margin-bottom:6px;">우리만의 연애 사용설명서</div>
+          <div style="font-size:.78rem;color:rgba(226,232,240,.65);margin-bottom:18px;">서로의 성향부터 반복되는 갈등, 사랑의 방식까지</div>
+          <button type="button" id="startBtn" class="btn btn-gold" style="width:100%;justify-content:center;padding:15px;font-size:1rem;border-radius:999px;">우리 연애 분석 시작하기 →</button>
         </div>
       </section>
 <!-- Slide Rel: 두 분의 관계 -->
@@ -458,7 +464,15 @@
       if (String(n)==="3") renderQuiz(0);
       scrollTo({top:0,behavior:"smooth"});
     }
-    el("startBtn").onclick = () => goSlide("Rel");
+   el("startBtn").onclick = () => {
+      if (el("heroVideo")) el("heroVideo").pause();
+      goSlide("Rel");
+    };
+    el("heroSoundBtn").onclick = () => {
+      const v = el("heroVideo");
+      v.muted = !v.muted;
+      el("heroSoundBtn").textContent = v.muted ? "🔇 소리 켜기" : "🔊 소리 끄기";
+    };
     document.querySelectorAll("#relChoices .choice-btn").forEach((b) => {
       b.onclick = () => {
         st.relationStatus = b.dataset.rel;
