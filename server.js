@@ -45,8 +45,8 @@ for (let i = 1; i <= 5; i++) {
   app.get(`/images/p${i}.png`, async (req, res) => {
     const fs = await import("node:fs");
     const cands = [
-      path.join(__dirname, "images", `p${i}.png`), path.join(__dirname, `p${i}.png`),
-      path.join(__dirname, "images", `p${i}.jpg`), path.join(__dirname, `p${i}.jpg`),
+      path.join(__dirname, "images", `P${i}.png`), path.join(__dirname, "images", `p${i}.png`),
+      path.join(__dirname, `P${i}.png`), path.join(__dirname, `p${i}.png`),
     ];
     const found = cands.find((f) => fs.existsSync(f));
     res.sendFile(found || path.join(__dirname, "hero.png"));
