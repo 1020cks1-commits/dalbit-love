@@ -41,7 +41,17 @@ app.get("/", (req, res) => res.sendFile(path.join(__dirname, "index.html")));
 app.get("/images/bg.png", (req, res) => res.sendFile(path.join(__dirname, "bg.png")));
 app.get("/images/hero.png", (req, res) => res.sendFile(path.join(__dirname, "hero.png")));
 app.get("/images/hero.mp4", (req, res) => res.sendFile(path.join(__dirname, "hero.mp4")));
-
+for (let i = 1; i <= 5; i++) {
+  app.get(`/images/p${i}.png`, async (req, res) => {
+    const fs = await import("node:fs");
+    const cands = [
+      path.join(__dirname, "images", `p${i}.png`), path.join(__dirname, `p${i}.png`),
+      path.join(__dirname, "images", `p${i}.jpg`), path.join(__dirname, `p${i}.jpg`),
+    ];
+    const found = cands.find((f) => fs.existsSync(f));
+    res.sendFile(found || path.join(__dirname, "hero.png"));
+  });
+}
 app.get("/robots.txt", (req, res) => {
   res.type("text/plain").send("User-agent: *\nAllow: /\n");
 });
