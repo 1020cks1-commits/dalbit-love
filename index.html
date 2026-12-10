@@ -64,6 +64,15 @@
     .charge-card.pop { border-color:var(--gold); background:linear-gradient(145deg,rgba(192,132,252,.22),rgba(12,8,30,.75)); }
     .footer { margin-top:34px; text-align:center; font-size:.76rem; color:rgba(255,255,255,.72); line-height:1.7; }
     @media (max-width:600px){ .two,.charge-grid,.res-tabs{grid-template-columns:1fr;} .mbti-grid{grid-template-columns:repeat(4,1fr);} }
+ .vn-stage{position:relative;width:100%;height:265px;overflow:hidden;background:#08051a;border-bottom:1px solid rgba(253,230,138,.22);}
+    .vn-img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block;animation:vnBreathe 9s ease-in-out infinite;}
+    @keyframes vnBreathe{0%,100%{transform:scale(1);}50%{transform:scale(1.05);}}
+    .vn-fade{position:absolute;inset:0;background:linear-gradient(to top,rgba(14,9,32,.98) 2%,rgba(14,9,32,.22) 48%,transparent 100%);pointer-events:none;}
+    .vn-speech{position:absolute;left:14px;right:14px;bottom:10px;background:rgba(15,10,36,.88);backdrop-filter:blur(10px);border:1px solid rgba(253,230,138,.48);border-radius:16px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.55);text-align:left;}
+    .vn-name{display:inline-block;font-size:.7rem;font-weight:800;color:#1e1b4b;background:linear-gradient(135deg,#fde68a,#f9a8d4);padding:2px 9px;border-radius:999px;margin-bottom:5px;}
+    .vn-text{font-size:.85rem;line-height:1.5;color:#fff;min-height:1.4em;}
+    .vn-chk{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.04);font-size:.83rem;color:var(--muted);transition:.35s;text-align:left;}
+    .vn-chk.done{color:#fde68a;background:rgba(253,230,138,.12);border:1px solid rgba(253,230,138,.3);}
   </style>
 </head>
 <body>
@@ -834,6 +843,100 @@ function buildSajuCardHtml(name, chart) {
     };
 
     window.giveC = async (id, d) => { await fetch(`/api/admin/users/${id}/credits`,{method:"POST",headers:{"Content-Type":"application/json","x-admin-pin":st.admPin},body:JSON.stringify({delta:d})}); loadAdmin(); loadMe(); };
+ (function initVisualNovelMode() {
+      const vnTimers = {};
+      function typeText(id, text) {
+        const box = el(id); if (!box) return;
+        clearInterval(vnTimers[id]);
+        box.textContent = "";
+        let i = 0;
+        vnTimers[id] = setInterval(() => {
+          i++;
+          box.textContent = text.slice(0, i);
+          if (i >= text.length) clearInterval(vnTimers[id]);
+        }, 24);
+      }
+
+      const stages = [
+        ["slideRel", "/images/p1.png", "vnT_rel"],
+        ["slide1", "/images/p1.png", "vnT_1"],
+        ["slide2", "/images/p2.png", "vnT_2"],
+        ["slide3", "/images/p3.png", "vnT_3"],
+        ["slide4", "/images/p4.png", "vnT_4"],
+      ];
+      stages.forEach(([sid, img, tid]) => {
+        const sec = el(sid); if (!sec || el(tid)) return;
+        sec.insertAdjacentHTML("afterbegin", `
+          <div class="vn-stage">
+            <img class="vn-img" src="${img}" alt="달빛지기" />
+            <div class="vn-fade"></div>
+            <div class="vn-speech"><span class="vn-name">🌙 달빛지기</span><div id="${tid}" class="vn-text"></div></div>
+          </div>
+        `);
+      });
+
+      const loadSec = el("loadingSection");
+      if (loadSec && !el("vnLoadList")) {
+        loadSec.style.padding = "0";
+        loadSec.innerHTML = `
+          <div class="vn-stage" style="height:290px;">
+            <img class="vn-img" src="/images/p5.png" alt="달빛지기" />
+            <div class="vn-fade"></div>
+            <div class="vn-speech"><span class="vn-name">🌙 달빛지기</span><div id="vnT_load" class="vn-text"></div></div>
+          </div>
+          <div style="padding:20px 20px 26px;text-align:center;">
+            <div class="serif" style="font-size:2rem;color:var(--gold);letter-spacing:.35em;margin-bottom:10px;">緣 分</div>
+            <div id="vnLoadList" style="display:flex;flex-direction:column;gap:7px;margin-bottom:12px;">
+              <div class="vn-chk">○ 두 사람의 MBTI 4글자 성향 대조 중...</div>
+              <div class="vn-chk">○ 애착유형과 감정 온도차 분석 중...</div>
+              <div class="vn-chk">○ KASI 정밀 만세력 사주 원국 세우는 중...</div>
+              <div class="vn-chk">○ 반복 갈등 TOP 3 &amp; 속마음 번역 중...</div>
+              <div class="vn-chk">○ 카톡 화해 대본 &amp; 로드맵 완성 중...</div>
+            </div>
+            <p id="loadSec" style="font-size:.8rem;color:var(--pink);">경과 시간: 0초</p>
+          </div>
+        `;
+      }
+
+      function guessAttach() {
+        const sc = { anxious:0, avoidant:0, secure:0 };
+        (st.quiz||[]).forEach((a) => { if (sc[a]!==undefined) sc[a]++; });
+        if (sc.anxious >= sc.avoidant && sc.anxious >= sc.secure) return "불안형";
+        if (sc.avoidant >= sc.anxious && sc.avoidant >= sc.secure) return "회피형";
+        return "안정형";
+      }
+
+      function onShow(id) {
+        const nA = el("nameA")?.value.trim() || "본인", nB = el("nameB")?.value.trim() || "상대방";
+        if (id === "slideRel") typeText("vnT_rel", "반가워요! 저는 달빛지기예요. 두 분만의 연애 사용설명서를 펼쳐볼게요. 먼저 어떤 사이신가요?");
+        if (id === "slide1") typeText("vnT_1", `아, '${st.relationStatus || "연애 중"}' 이시군요! 지금 두 분 사이에서 가장 궁금한 이야기부터 골라 주세요.`);
+        if (id === "slide2") typeText("vnT_2", "좋아요! 연애 노트에 또박또박 적을게요. 두 분의 이름과 MBTI를 알려 주시겠어요?");
+        if (id === "slide3") typeText("vnT_3", `${nA}(${st.A.mbti}) 님과 ${nB}(${st.B.mbti}) 님 조합이시군요! 이제 마음속 애착 반응을 5문항으로 살펴볼게요.`);
+        if (id === "slide4") typeText("vnT_4", `진단 완료! ${nA} 님은 '${guessAttach()}' 기질이 강하시네요. 이제 태어난 시간의 별자리를 맞춰볼게요!`);
+      }
+
+      let chkTimer = null;
+      ["slideRel","slide1","slide2","slide3","slide4","loadingSection"].forEach((id) => {
+        const node = el(id); if (!node) return;
+        new MutationObserver(() => {
+          const visible = !node.classList.contains("hidden");
+          if (id === "loadingSection") {
+            clearInterval(chkTimer);
+            const rows = node.querySelectorAll(".vn-chk");
+            if (visible) {
+              typeText("vnT_load", "MBTI, 애착유형, 사주 원국을 교차해서 두 분만의 설명서를 적고 있어요. 잠시만 기다려 주세요!");
+              rows.forEach((r) => { r.classList.remove("done"); r.textContent = r.textContent.replace("✔","○"); });
+              let step = 0;
+              chkTimer = setInterval(() => {
+                if (step < rows.length) { rows[step].classList.add("done"); rows[step].textContent = rows[step].textContent.replace("○","✔"); step++; }
+              }, 3500);
+            }
+          } else if (visible) {
+            onShow(id);
+          }
+        }).observe(node, { attributes: true, attributeFilter: ["class"] });
+      });
+    })();
   </script>
 </body>
 </html>
