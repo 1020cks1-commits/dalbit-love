@@ -333,13 +333,22 @@
     </section>
 
     <!-- Admin -->
-    <section id="adminSection" class="glass wizard-card hidden" style="padding:24px 20px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+ <!-- Admin -->
+    <section id="adminSection" class="glass wizard-card hidden" style="max-width:780px;padding:24px 20px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
         <button type="button" class="btn" onclick="showHome()">← 돌아가기</button>
+        <span class="btn" style="cursor:default;background:rgba(52,211,153,.18);border-color:rgba(52,211,153,.4);color:#a7f3d0;">⚙️ 사장님 전용 관리자 모드</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="font-size:1.05rem;color:#fef3c7;">📊 실시간 운영 현황</h3>
         <button type="button" class="btn btn-love" onclick="loadAdmin()">🔄 새로고침</button>
       </div>
-      <div id="admKpis" class="two" style="margin-bottom:14px;"></div>
-      <div id="admUsers" class="choice-list"></div>
+      <div id="admKpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:18px;"></div>
+      <h4 style="margin:14px 0 10px;color:var(--gold);font-size:.92rem;">👥 가입 회원 &amp; 이용권 지급/관리</h4>
+      <input type="text" id="admSearch" class="inp" placeholder="🔍 닉네임 또는 회원번호(#) 검색..." style="margin-bottom:10px;font-size:.85rem;" />
+      <div id="admUsers" class="choice-list" style="max-height:360px;overflow-y:auto;margin-bottom:20px;"></div>
+      <h4 style="margin:16px 0 10px;color:#c7d2fe;font-size:.92rem;">📜 최근 커플·사주 이용 내역 (50건)</h4>
+      <div id="admHistory" class="choice-list" style="max-height:300px;overflow-y:auto;"></div>
     </section>
 
     <!-- Reviews on Home -->
@@ -735,17 +744,95 @@ function buildSajuCardHtml(name, chart) {
       el("revTxt").value=""; el("revForm").classList.add("hidden"); loadReviews();
     };
 
-    el("admBtn").onclick = async () => {
-      const p = prompt("관리자 PIN:"); if (!p) return; st.admPin = p;
-      try { await loadAdmin(); hideAll(); el("adminSection").classList.remove("hidden"); } catch (e) { alert(e.message); }
+  el("admBtn").onclick = async () => {
+      const p = prompt("⚙️ 관리자 PIN 번호를 입력하세요:"); if (!p) return; st.admPin = p;
+      try { await loadAdmin(); hideAll(); el("reviewsCard").classList.add("hidden"); el("adminSection").classList.remove("hidden"); scrollTo({top:0,behavior:"smooth"}); }
+      catch (e) { st.admPin = ""; alert(e.message); }
     };
+
+    let _admCache = null;
+    el("admSearch").addEventListener("input", () => renderAdmUsers());
+
+    function renderAdmUsers() {
+      if (!_admCache) return;
+      const { users, spentByUser } = _admCache;
+      const q = (el("admSearch")?.value || "").trim().toLowerCase();
+      const list = q ? users.filter((u) => String(u.nickname||"").toLowerCase().includes(q) || String(u.id).includes(q.replace("#",""))) : users;
+      el("admUsers").innerHTML = list.length ? list.map((u) => `
+        <div class="bubble-box" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:0;padding:11px 14px;">
+          <div onclick="openAdmDetail(${u.id})" style="cursor:pointer;flex:1;min-width:180px;">
+            <strong style="text-decoration:underline;text-underline-offset:3px;color:#fef3c7;">${esc(u.nickname)}</strong>
+            <span style="font-size:.75rem;color:var(--muted);"> (#${u.id} · ${new Date(u.created_at).toLocaleDateString("ko-KR")})</span>
+            <span style="margin-left:6px;font-size:.74rem;padding:2px 7px;border-radius:999px;background:rgba(253,230,138,.14);color:#fde68a;">결제 ${(spentByUser[u.id]||0).toLocaleString()}원 · 상세 ›</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+            <strong style="color:var(--gold);margin-right:4px;font-size:.88rem;">${u.credits}회</strong>
+            <button type="button" class="btn" style="padding:4px 8px;font-size:.75rem;" onclick="giveC(${u.id},1)">+1</button>
+            <button type="button" class="btn" style="padding:4px 8px;font-size:.75rem;" onclick="giveC(${u.id},5)">+5</button>
+            <button type="button" class="btn" style="padding:4px 8px;font-size:.75rem;" onclick="giveC(${u.id},10)">+10</button>
+            <button type="button" class="btn" style="padding:4px 8px;font-size:.75rem;color:#fda4af;" onclick="giveC(${u.id},-1)">-1</button>
+          </div>
+        </div>`).join("") : `<div style="padding:12px;color:var(--muted);font-size:.85rem;">검색된 회원이 없습니다.</div>`;
+    }
+
     async function loadAdmin() {
       const d = await safeJson(await fetch("/api/admin/dashboard",{headers:{"x-admin-pin":st.admPin}}));
       if (d.error) throw new Error(d.error);
-      const rev = (d.payments||[]).filter(p=>p.status==="paid").reduce((s,p)=>s+Number(p.amount||0),0);
-      el("admKpis").innerHTML = `<div class="bubble-box">방문자: <strong>${d.visits}</strong></div><div class="bubble-box">회원: <strong>${d.users.length}명</strong></div><div class="bubble-box">분석: <strong>${d.history.length}건</strong></div><div class="bubble-box">매출: <strong>${rev.toLocaleString()}원</strong></div>`;
-      el("admUsers").innerHTML = d.users.map(u=>`<div class="bubble-box" style="display:flex;justify-content:space-between;align-items:center;"><span>${esc(u.nickname)} (${u.credits}회)</span><button type="button" class="btn" onclick="giveC(${u.id},1)">+1</button></div>`).join("");
+      const paid = (d.payments||[]).filter((p) => p.status === "paid");
+      const totalRev = paid.reduce((s,p) => s + Number(p.amount||0), 0);
+      const todayStr = new Date().toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
+      const todayRev = paid.filter((p) => new Date(p.created_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" }) === todayStr).reduce((s,p) => s + Number(p.amount||0), 0);
+      const totalCred = d.users.reduce((s,u) => s + Number(u.credits||0), 0);
+      el("admKpis").innerHTML = [
+        ["누적 방문자", `${Number(d.visits||0).toLocaleString()}명`],
+        ["총 가입 회원", `${d.users.length}명`],
+        ["누적 분석 건수", `${d.history.length}건`],
+        ["회원 보유 이용권", `${totalCred}회`],
+        ["오늘 매출", `${todayRev.toLocaleString()}원`],
+        ["총 누적 매출", `${totalRev.toLocaleString()}원`],
+      ].map(([k,v]) => `<div class="bubble-box" style="margin:0;text-align:center;padding:12px 8px;"><div style="font-size:.74rem;color:var(--muted);">${k}</div><div style="font-size:1.25rem;font-weight:800;color:var(--gold);margin-top:4px;">${v}</div></div>`).join("");
+
+      const spentByUser = {};
+      paid.forEach((p) => { spentByUser[p.user_id] = (spentByUser[p.user_id]||0) + Number(p.amount||0); });
+      _admCache = { users: d.users || [], spentByUser };
+      renderAdmUsers();
+
+      el("admHistory").innerHTML = (d.history||[]).map((h) => `
+        <div class="bubble-box" style="margin:0;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:.82rem;">
+          <span><strong>${esc(h.subject_name)}</strong> <span style="color:var(--muted);">(${esc(h.summary||"")})</span></span>
+          <span style="color:var(--muted);font-size:.76rem;">${new Date(h.created_at).toLocaleString("ko-KR")}</span>
+        </div>`).join("") || `<div style="padding:12px;color:var(--muted);font-size:.84rem;">이용 내역이 없습니다.</div>`;
     }
+
+    window.openAdmDetail = async (userId) => {
+      let m = el("admDetailModal");
+      if (!m) {
+        document.body.insertAdjacentHTML("beforeend", `<div id="admDetailModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(4,2,16,.8);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px;"><div style="width:100%;max-width:600px;max-height:85vh;overflow-y:auto;background:rgba(16,10,36,.97);border:1px solid rgba(253,230,138,.32);border-radius:18px;padding:22px;color:#fff;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:10px;"><h3 id="admMTitle" style="margin:0;font-size:1.05rem;color:#fef3c7;">회원 상세</h3><button type="button" id="admMClose" class="btn" style="padding:4px 10px;">✕ 닫기</button></div><div id="admMBody" style="font-size:.85rem;line-height:1.6;"></div></div></div>`);
+        m = el("admDetailModal");
+        el("admMClose").onclick = () => { m.style.display = "none"; };
+        m.onclick = (e) => { if (e.target === m) m.style.display = "none"; };
+      }
+      el("admMTitle").textContent = "불러오는 중..."; el("admMBody").innerHTML = "잠시만 기다려주세요..."; m.style.display = "flex";
+      try {
+        const d = await safeJson(await fetch(`/api/admin/users/${userId}/detail`, { headers: { "x-admin-pin": st.admPin } }));
+        if (d.error) throw new Error(d.error);
+        const { user, payments, history } = d;
+        const paidTot = payments.filter((p) => p.status === "paid").reduce((s,p) => s + Number(p.amount||0), 0);
+        el("admMTitle").textContent = `👤 ${user.nickname} (#${user.id}) 상세 내역`;
+        el("admMBody").innerHTML = `
+          <div class="two" style="background:rgba(255,255,255,.04);padding:12px;border-radius:12px;margin-bottom:14px;">
+            <div><span style="color:var(--muted);">카카오 ID</span><br/><strong>${esc(user.kakao_id)}</strong></div>
+            <div><span style="color:var(--muted);">가입 일시</span><br/><strong>${new Date(user.created_at).toLocaleString("ko-KR")}</strong></div>
+            <div><span style="color:var(--muted);">보유 이용권</span><br/><strong style="color:var(--gold);">${user.credits}회</strong></div>
+            <div><span style="color:var(--muted);">총 누적 결제</span><br/><strong style="color:#86efac;">${paidTot.toLocaleString()}원 (${payments.length}건)</strong></div>
+          </div>
+          <h4 style="color:var(--gold);margin:0 0 8px;">💳 결제 내역 (${payments.length}건)</h4>
+          <div class="choice-list" style="margin-bottom:14px;">${payments.length ? payments.map((p)=>`<div class="bubble-box" style="margin:0;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;"><div><strong>${esc(p.product_name)}</strong> <span style="color:var(--muted);font-size:.76rem;">(${esc(p.method)} · ${p.status==="paid"?"결제완료":esc(p.status)})</span><div style="font-size:.74rem;color:var(--muted);">${new Date(p.created_at).toLocaleString("ko-KR")}</div></div><strong style="color:#86efac;">${Number(p.amount||0).toLocaleString()}원 (+${p.credits_added}회)</strong></div>`).join("") : `<div style="color:var(--muted);padding:8px;">아직 결제 내역이 없습니다.</div>`}</div>
+          <h4 style="color:var(--gold);margin:0 0 8px;">🔮 커플 분석 이용 내역 (${history.length}건)</h4>
+          <div class="choice-list">${history.length ? history.map((h)=>`<div class="bubble-box" style="margin:0;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>${esc(h.subject_name)}</strong> <span style="color:var(--muted);font-size:.76rem;">(${esc(h.summary||"")})</span></div><span style="color:var(--muted);font-size:.74rem;white-space:nowrap;">${new Date(h.created_at).toLocaleString("ko-KR")}</span></div>`).join("") : `<div style="color:var(--muted);padding:8px;">아직 이용 내역이 없습니다.</div>`}</div>`;
+      } catch (e) { el("admMBody").textContent = "오류: " + e.message; }
+    };
+
     window.giveC = async (id, d) => { await fetch(`/api/admin/users/${id}/credits`,{method:"POST",headers:{"Content-Type":"application/json","x-admin-pin":st.admPin},body:JSON.stringify({delta:d})}); loadAdmin(); loadMe(); };
   </script>
 </body>
